@@ -1,1 +1,2 @@
 - [Transitive vulnerability refresh](pnpm-vulnerability-lockfile.md) — workspace overrides need a targeted pnpm update to replace existing locked transitive versions.
+- [Mandi price source precision](mandi-price-source-precision.md) — preserve official report dates and separate them from retrieval time; do not imply intraday timestamps.
