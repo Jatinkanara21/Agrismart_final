@@ -285,7 +285,7 @@ export default function DiseaseDetection() {
                         <Progress 
                           value={detection.confidence * 100} 
                           className="h-1.5"
-                          indicatorClassName={getConfidenceColor(detection.confidence)}
+                          indicatorClassName={getScoreColor(detection.confidence)}
                         />
                       </div>
 
