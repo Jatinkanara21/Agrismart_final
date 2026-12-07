@@ -471,7 +471,7 @@ route('GET', '/dashboard', ({ db, userId }) => {
       .map((d) => ({
         id: d.id,
         type: 'disease' as const,
-        message: `${d.diseaseName} detected (${Math.round(d.confidence * 100)}% confidence)`,
+        message: `Leaf colour screening flagged ${d.diseaseName}; confirm with an agricultural expert.`,
         createdAt: d.createdAt,
       })),
     expenseByCategory: Object.entries(categoryMap).map(([category, total]) => ({ category, total })),
