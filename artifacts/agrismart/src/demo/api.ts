@@ -438,14 +438,22 @@ route('GET', '/dashboard', ({ db, userId }) => {
   const crops = db.crops.filter((c) => mine.has(c.farmId));
   const expenses = db.expenses.filter((e) => mine.has(e.farmId));
   const today = new Date().toISOString().slice(0, 10);
+  const yearStart = `${today.slice(0, 4)}-01-01`;
+  const monthEnd = new Date(`${today.slice(0, 4)}-01-01T00:00:00.000Z`);
+  monthEnd.setUTCFullYear(monthEnd.getUTCFullYear() + 1);
+  monthEnd.setUTCDate(0);
+  const next30Days = new Date(`${today}T00:00:00.000Z`);
+  next30Days.setUTCDate(next30Days.getUTCDate() + 30);
+  const next30Date = next30Days.toISOString().slice(0, 10);
+  const yearExpenses = expenses.filter((e) => e.date >= yearStart && e.date <= today);
 
-  const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const totalExpenses = yearExpenses.reduce((sum, e) => sum + e.amount, 0);
   const categoryMap: Record<string, number> = {};
-  expenses.forEach((e) => (categoryMap[e.category] = (categoryMap[e.category] ?? 0) + e.amount));
+  yearExpenses.forEach((e) => (categoryMap[e.category] = (categoryMap[e.category] ?? 0) + e.amount));
 
   const recent = db.detections.filter((d) => mine.has(d.farmId)).sort(newest).slice(0, 5);
   const upcomingHarvests = crops
-    .filter((c) => c.status === 'growing' && c.harvestDate && c.harvestDate >= today)
+    .filter((c) => c.status === 'growing' && c.harvestDate && c.harvestDate >= today && c.harvestDate <= next30Date)
     .sort((a, b) => (a.harvestDate ?? '').localeCompare(b.harvestDate ?? ''))
     .slice(0, 5)
     .map((c) => ({
