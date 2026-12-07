@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Bot, MessageCircle, Send, Sprout, X } from 'lucide-react';
 
 type ChatMessage = { role: 'assistant' | 'user'; text: string };
@@ -45,7 +45,7 @@ export function AgriBot() {
     { role: 'assistant', text: 'Hi! 👋 I’m AgriBot. I can help you use AgriSmart and explain its farming tools. Ask me anything about the app.' },
   ]);
   const [showSuggestions, setShowSuggestions] = useState(true);
-  const canSend = useMemo(() => draft.trim().length > 0, [draft]);
+  const canSend = draft.trim().length > 0;
 
   function send(text = draft) {
     const question = text.trim();
