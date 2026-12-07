@@ -118,7 +118,6 @@ export default function Home() {
                   icon: CloudSun,
                   color: "text-sky-600",
                   bg: "bg-sky-600/10"
-                }
                 },
                 {
                   title: "AgriBot Offline Help",
