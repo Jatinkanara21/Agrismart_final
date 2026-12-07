@@ -118,6 +118,13 @@ export default function Home() {
                   icon: CloudSun,
                   color: "text-sky-600",
                   bg: "bg-sky-600/10"
+                },
+                {
+                  title: "AgriBot Offline Help",
+                  desc: "Get friendly help using AgriSmart in English or Gujarati. The built-in guide works without an AI API key.",
+                  icon: Sprout,
+                  color: "text-emerald-600",
+                  bg: "bg-emerald-600/10"
                 }
               ].map((feature, i) => (
                 <div key={i} className="p-6 rounded-2xl border bg-background hover-elevate transition-all duration-300">
@@ -140,7 +147,7 @@ export default function Home() {
           <div className="container mx-auto max-w-3xl relative z-10">
             <h2 className="text-3xl md:text-5xl font-bold mb-6">Ready to transform your farm?</h2>
             <p className="text-lg text-primary-foreground/80 mb-10 max-w-xl mx-auto">
-              Join thousands of modern farmers making smarter, data-driven decisions every day.
+              Keep farm records organised and make more informed decisions with practical tools for everyday farm management.
             </p>
             <Button size="lg" className="h-14 px-10 text-lg bg-white text-primary hover:bg-white/90 shadow-xl" asChild>
               <Link href="/sign-up">Create Free Account</Link>
