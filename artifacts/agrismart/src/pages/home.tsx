@@ -105,8 +105,8 @@ export default function Home() {
                   bg: "bg-green-600/10"
                 },
                 {
-                  title: "Live Market Prices",
-                  desc: "Make informed selling decisions with access to daily crop prices across local markets.",
+                  title: "Mandi Price Access",
+                  desc: "Check verified local APMC prices. Live data is available only when the secure server feed is configured.",
                   icon: TrendingUp,
                   color: "text-purple-600",
                   bg: "bg-purple-600/10"
