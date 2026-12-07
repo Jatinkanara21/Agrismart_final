@@ -119,7 +119,8 @@ export default function Home() {
                   color: "text-sky-600",
                   bg: "bg-sky-600/10"
                 }
-                ,{
+                },
+                {
                   title: "AgriBot Offline Help",
                   desc: "Get friendly help using AgriSmart in English or Gujarati. The built-in guide works without an AI API key.",
                   icon: Sprout,
