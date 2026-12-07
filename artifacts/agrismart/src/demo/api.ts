@@ -439,9 +439,6 @@ route('GET', '/dashboard', ({ db, userId }) => {
   const expenses = db.expenses.filter((e) => mine.has(e.farmId));
   const today = new Date().toISOString().slice(0, 10);
   const yearStart = `${today.slice(0, 4)}-01-01`;
-  const monthEnd = new Date(`${today.slice(0, 4)}-01-01T00:00:00.000Z`);
-  monthEnd.setUTCFullYear(monthEnd.getUTCFullYear() + 1);
-  monthEnd.setUTCDate(0);
   const next30Days = new Date(`${today}T00:00:00.000Z`);
   next30Days.setUTCDate(next30Days.getUTCDate() + 30);
   const next30Date = next30Days.toISOString().slice(0, 10);
