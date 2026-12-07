@@ -374,7 +374,7 @@ export default function MarketPrices() {
           {importMessage && <p className="text-sm text-emerald-700 dark:text-emerald-400" role="status">{importMessage}</p>}
           {importError && <p className="text-sm text-destructive" role="alert">{importError}</p>}
           <p className="text-xs text-muted-foreground">
-            {history.length.toLocaleString("en-IN")} historical records saved on this device. The official download above is a current daily dataset, not a guaranteed full-year archive. For 2026 historical forecasting, import a retained CSV with dated Gujarat records. Use at least 6 valid records across 3 or more dates for the same crop and mandi; more history improves reliability.
+            {history.filter((row) => row.source !== "demo").length.toLocaleString("en-IN")} imported records and {history.filter((row) => row.source === "demo").length.toLocaleString("en-IN")} simulated demo records saved on this device. Demo rows only test the forecast workflow; import official dated records for real analysis.
           </p>
         </CardContent>
       </Card>
