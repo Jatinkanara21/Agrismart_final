@@ -125,7 +125,7 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
     .map((r) => ({
       id: r.detection.id,
       type: "disease" as const,
-      message: `${r.detection.diseaseName} detected (${Math.round(r.detection.confidence * 100)}% confidence)`,
+      message: `Leaf colour screening flagged ${r.detection.diseaseName}; confirm with an agricultural expert.`,
       createdAt: r.detection.createdAt,
     }));
 
