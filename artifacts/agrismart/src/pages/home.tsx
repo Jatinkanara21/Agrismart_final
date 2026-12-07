@@ -3,6 +3,7 @@ import { Languages } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ArrowRight, Leaf, Sprout, ShieldCheck, BarChart3, CloudSun, Target, Beaker, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AgriBot } from "@/components/agri-bot";
 
 export default function Home() {
   const { t, toggle } = useT();
@@ -105,8 +106,8 @@ export default function Home() {
                   bg: "bg-green-600/10"
                 },
                 {
-                  title: "Live Market Prices",
-                  desc: "Make informed selling decisions with access to daily crop prices across local markets.",
+                  title: "Mandi Price Updates",
+                  desc: "Official mandi prices when the secure server feed is configured; unavailable in the public static demo.",
                   icon: TrendingUp,
                   color: "text-purple-600",
                   bg: "bg-purple-600/10"
@@ -151,6 +152,7 @@ export default function Home() {
       <footer className="py-8 text-center text-sm text-muted-foreground border-t bg-card">
         <p>© {new Date().getFullYear()} AgriSmart. All rights reserved.</p>
       </footer>
+      <AgriBot />
     </div>
   );
 }
