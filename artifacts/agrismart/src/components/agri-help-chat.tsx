@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { Bot, MessageCircle, Send, Sprout, X } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { MessageCircle, Send, Sprout, X } from 'lucide-react';
 
 type Message = { role: 'bot' | 'user'; text: string };
 
@@ -32,8 +32,6 @@ export function AgriHelpChat() {
   const [messages, setMessages] = useState<Message[]>([
     { role: 'bot', text: 'Hi! I’m AgriHelp 🌱. I can answer common questions about using AgriSmart and basic farming topics. I use a small offline FAQ, not generative AI. How can I help?' },
   ]);
-  const quick = useMemo(() => suggestions, []);
-
   function send(text: string) {
     const value = text.trim();
     if (!value) return;
@@ -62,7 +60,7 @@ export function AgriHelpChat() {
                 <p className={message.role === 'user' ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-foreground' : 'max-w-[88%] rounded-2xl rounded-bl-sm border bg-card px-3 py-2 text-sm leading-relaxed'}>{message.text}</p>
               </div>
             ))}
-            {messages.length === 1 && <div className="flex flex-wrap gap-2">{quick.map((item) => <button key={item} type="button" onClick={() => send(item)} className="rounded-full border bg-card px-3 py-1.5 text-left text-xs hover:bg-accent">{item}</button>)}</div>}
+            {messages.length === 1 && <div className="flex flex-wrap gap-2">{suggestions.map((item) => <button key={item} type="button" onClick={() => send(item)} className="rounded-full border bg-card px-3 py-1.5 text-left text-xs hover:bg-accent">{item}</button>)}</div>}
           </div>
           <form onSubmit={submit} className="flex gap-2 border-t bg-card p-3">
             <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={gujarati ? 'તમારો પ્રશ્ન લખો...' : 'Ask a farming question...'} aria-label="Message AgriHelp" className="min-w-0 flex-1 rounded-xl border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary" />
