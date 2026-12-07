@@ -1,120 +1,86 @@
-# AgriSmart – Intelligent Farm Management
+# AgriSmart — Farm Management & Farmer Support
 
-Helps farmers manage farms and crops, track expenses, check crop health, get
-fertilizer recommendations, follow mandi prices and plan around the weather.
+AgriSmart is a farm-management learning/demo platform with farm and crop records, expense tracking, weather information, fertilizer guidance and a leaf-colour screening demonstration.
 
 **Live demo:** https://jatinkanara21.github.io/Agrismart_final/
-(a static version: sample data, stored only in your browser)
 
-## Features
+> The GitHub Pages site is a browser-only demo. Its sample data is stored in that browser's local storage. It is not a production account system and does not sync between devices.
 
-| Module | What it does |
+## Features and honest limitations
+
+| Module | Current behaviour |
 | --- | --- |
-| Farms & crops | Multiple farms per user; crops with planting/harvest dates, status and yield |
-| Expenses | Seeds, fertilizer, pesticides, labour, irrigation; monthly/yearly summaries |
-<<<<<<< HEAD
-| Disease detection | Upload a leaf photo; colour analysis (green / yellow / brown / rust / white patches) gives a health screening. Rejects photos with no leaf. Keeps scan history |
-| Fertilizer | Rule-based advice from soil type, N, P, K and pH |
-| Market prices | Official mandi prices from data.gov.in / AGMARKNET |
-| Weather | 7-day forecast from Open-Meteo with farming advice |
-| Dashboard / Admin | Totals, alerts, upcoming harvests, **real net profit** (harvested yield × sale price − linked costs); admin user management |
-| Reports | Expense report as PDF |
-| Languages | English and Gujarati (navigation, landing page, dashboard) |
-=======
-| Disease detection | Upload a leaf photo, keep scan history (**placeholder logic**, see below) |
-| Fertilizer | Rule-based advice from soil type, N, P, K and pH |
-| Market prices | Official mandi prices from data.gov.in / AGMARKNET |
-| Weather | 7-day forecast from Open-Meteo with farming advice |
-| Dashboard / Admin | Totals, alerts, upcoming harvests; admin user management |
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
+| Farms and crops | Create and manage farm and crop records in the demo browser |
+| Expenses | Record and review expenses; demo totals are based on saved records |
+| Dashboard | Farm/crop totals, expenses, recent screening records and harvest dates |
+| Leaf screening | Analyses broad image colour patterns. This is not a trained disease model or a diagnosis |
+| Fertilizer guidance | Rule-based guidance from entered soil/NPK/pH values; confirm rates with local agricultural experts |
+| Weather | Forecast from Open-Meteo when the browser can reach the service |
+| Mandi prices | Not available in the static demo. The official data.gov.in feed requires a server-side key |
+| AgriHelp chat | Offline, rule-based FAQ assistant. It does not use a generative AI model or an API key |
+| Languages | English and Gujarati support is partial; some pages remain English |
+| Reports | Expense PDF export is available in the app |
 
-## Two ways to run it
+## Run the static demo locally
 
-### 1. Static demo (what GitHub Pages hosts)
-No server, no login service. A browser-only API stores data in `localStorage`.
+Requirements: Node.js 22+ and pnpm.
 
 ```bash
-pnpm install
-pnpm --filter @workspace/agrismart run build:pages   # output: artifacts/agrismart/dist/public
+pnpm install --frozen-lockfile
+pnpm --filter @workspace/agrismart run build:pages
 ```
 
-Differences from the full app: no real accounts, market prices show
-"unavailable" (the data.gov.in key must stay secret), data is per-browser.
+The static build is written to `artifacts/agrismart/dist/public`.
 
-### 2. Full app (Express + PostgreSQL + Clerk)
-Requirements: Node 22+, pnpm 10, PostgreSQL, a [Clerk](https://clerk.com) application.
+## Full application (server-backed)
+
+The full application uses the Express API, PostgreSQL and Clerk authentication. It is separate from the static GitHub Pages demo.
+
+Requirements: Node.js 22+, pnpm, PostgreSQL and a Clerk application.
 
 ```bash
 pnpm install
-cp .env.example .env            # fill in the values
-<<<<<<< HEAD
-pnpm --filter @workspace/db run push     # also run after updating: adds crops.sale_price_per_kg
-=======
+cp .env.example .env
 pnpm --filter @workspace/db run push
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
-pnpm --filter @workspace/api-server run dev            # API
-pnpm --filter @workspace/agrismart run dev             # frontend (separate terminal)
+pnpm --filter @workspace/api-server run dev
+pnpm --filter @workspace/agrismart run dev
 ```
 
-| Variable | Used by | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | API | PostgreSQL connection string |
-| `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | API | Clerk auth |
-| `VITE_CLERK_PUBLISHABLE_KEY` | frontend | Clerk auth |
-| `DATA_GOV_IN_API_KEY` | API | Official mandi prices (optional) |
-<<<<<<< HEAD
-| `ADMIN_EMAILS` | API | Comma-separated emails that become admins on sign-in (verified Clerk email required) |
-=======
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
-| `PORT` | both | Server port |
+Configure only the server-side variables that your deployment uses:
 
-Never commit `.env` files.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection |
+| `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Full-app authentication |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Frontend Clerk publishable key |
+| `DATA_GOV_IN_API_KEY` | Optional official mandi-price feed; server only |
+| `ADMIN_EMAILS` | Comma-separated verified Clerk emails granted admin role |
+| `PORT` | Server port |
 
-## Project layout
+Never put private keys in frontend code, GitHub Pages assets, or committed files. The static demo deliberately has no API key.
 
-```
-artifacts/agrismart     React + Vite frontend
-artifacts/api-server    Express API
-lib/api-spec            OpenAPI spec + codegen config (source of truth for the API)
-lib/api-client-react    generated React Query hooks
-lib/api-zod             generated request validation
-lib/db                  Drizzle ORM schema
-lib/agri-core           shared logic: fertilizer rules, weather advice, disease placeholder
-```
+## Demo access
 
-After editing `lib/api-spec/openapi.yaml` run `pnpm --filter @workspace/api-spec run codegen`.
-`pnpm run typecheck` checks everything.
+The static demo uses browser-only demo identities. It has no password-backed authentication. Do not use demo accounts or local storage as a security boundary or store sensitive personal/farm data in a public/shared device.
 
-## Publishing the demo on GitHub Pages
+## Known limitations and responsible use
 
-1. Push this repository to GitHub (branch `main`).
-2. Repository **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. The *Deploy demo to GitHub Pages* workflow runs on every push to `main`.
+- Leaf-colour screening is experimental and can confuse disease, nutrient deficiency, lighting and camera effects. Do not use its label or confidence as a diagnosis. Consult a qualified agronomist or local KVK for treatment decisions.
+- Fertilizer output is rule-based guidance, not a soil-lab prescription. Confirm crop, soil-test, region and product label requirements before applying fertilizer.
+- AgriHelp is an offline FAQ helper with predefined answers. It cannot understand arbitrary questions like a generative AI assistant, inspect photos, or provide live market/weather data.
+- GitHub Pages data is stored in one browser only. Clearing browser data can erase it; it does not sync to PostgreSQL or another device.
+- Live mandi prices require the full server deployment and a private data.gov.in key.
+- Gujarati translations are partial; some screens and PDF output may remain in English.
+- This is a student/demo project, not a certified agricultural advisory or financial accounting system.
 
-<<<<<<< HEAD
-## Demo accounts
+## Repository layout
 
-In the static demo, type an email on the sign-in page: `jatinkanara2006@gmail.com`
-is an admin with sample farms; `farmer@agrismart.demo` and `admin@agrismart.demo`
-also work (or use the two quick buttons). There are no passwords in the demo, so
-the admin role there is for showing the screens only. Real admin access needs the
-full app with `ADMIN_EMAILS`.
+- `artifacts/agrismart` — React + Vite frontend
+- `artifacts/api-server` — Express API
+- `lib/db` — Drizzle schema and database access
+- `lib/agri-core` — shared crop, weather, fertilizer and image-screening logic
+- `lib/api-spec` — API specification and code generation
 
-## Known limitations
+## GitHub Pages deployment
 
-- Disease detection measures leaf colour. It is a screening aid and cannot tell
-  look-alike problems apart (e.g. nutrient deficiency vs. disease). It was tested
-  on synthetic images, so treat results as indicative and confirm with an agronomist.
-- Crop price prediction needs a history of official prices, which requires the
-  data.gov.in key and a stored history; it is not implemented.
-- Gujarati covers navigation, the landing page and the dashboard; other pages are English.
-- The PDF report is in English and writes amounts as "Rs.".
-=======
-## Known limitations
-
-- Disease detection is a placeholder: it does not analyse the leaf. Replace
-  `analyzeImageForDisease` in `lib/agri-core` with a real model/service.
-- Dashboard "estimated profit" is a simplified placeholder (expenses × 2.5).
-- Gujarati language, PDF export and crop price prediction from the original
-  brief are not implemented.
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
+The `Deploy demo to GitHub Pages` workflow builds and publishes the static demo from the repository. A successful deployment confirms publication, not that every interactive feature has been manually browser-tested.
