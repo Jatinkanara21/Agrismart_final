@@ -100,7 +100,7 @@ export default function Home() {
                 },
                 {
                   title: "Fertilizer Recommendations",
-                  desc: "Input your soil composition and get precise NPK dosage recommendations for optimal yields.",
+                  desc: "Enter soil readings to receive rule-based NPK guidance. Confirm dosage with a current soil test and local agricultural expert.",
                   icon: Beaker,
                   color: "text-green-600",
                   bg: "bg-green-600/10"
