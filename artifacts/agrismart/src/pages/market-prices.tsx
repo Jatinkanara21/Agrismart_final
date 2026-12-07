@@ -37,13 +37,23 @@ const currencyFormatter = new Intl.NumberFormat("en-IN", {
 });
 
 type HistoryRow = {
-  crop: string;
-  state: string;
-  district: string;
-  market: string;
-  date: string;
-  price: number;
+  crop: string; state: string; district: string; market: string; date: string; price: number;
+  source?: "demo" | "imported";
 };
+
+function buildDemoHistory(): HistoryRow[] {
+  // Synthetic records are for testing only, never official market observations.
+  const series = [
+    { crop: "Onion", district: "Rajkot", market: "Rajkot APMC", prices: [2450,2520,2480,2600,2570,2680,2710,2650,2790,2820] },
+    { crop: "Wheat", district: "Gondal", market: "Gondal APMC", prices: [2670,2650,2690,2720,2700,2740,2760,2730,2790,2810] },
+    { crop: "Groundnut", district: "Junagadh", market: "Junagadh APMC", prices: [6500,6620,6580,6700,6750,6680,6820,6900,6850,6980] },
+  ];
+  const offsets = [18,16,14,12,10,8,6,4,2,0];
+  return series.flatMap((item) => item.prices.map((price,index) => {
+    const date = new Date(); date.setUTCHours(0,0,0,0); date.setUTCDate(date.getUTCDate()-offsets[index]);
+    return { crop:item.crop,state:"Gujarat",district:item.district,market:item.market,date:date.toISOString().slice(0,10),price,source:"demo" as const };
+  }));
+}
 
 type Forecast = {
   key: string;
@@ -57,6 +67,7 @@ type Forecast = {
   rSquared: number;
   reliability: "Low" | "Moderate" | "Higher";
   predictions: Array<{ days: number; price: number; low: number; high: number }>;
+  source: "demo" | "imported";
 };
 
 function formatMarketDate(value: string | Date): string {
@@ -160,6 +171,7 @@ function parseHistoryCsv(csv: string): { rows: HistoryRow[]; errors: number } {
       state: stateIndex >= 0 ? cells[stateIndex]?.trim() ?? "" : "",
       district: districtIndex >= 0 ? cells[districtIndex]?.trim() ?? "" : "",
       market: marketIndex >= 0 ? cells[marketIndex]?.trim() ?? "" : "",
+      source: "imported",
     });
   }
   return { rows, errors };
@@ -169,7 +181,8 @@ function buildForecasts(history: HistoryRow[], search: string): Forecast[] {
   const filtered = history.filter((row) => row.crop.toLowerCase().includes(search.toLowerCase()));
   const groups = new Map<string, HistoryRow[]>();
   for (const row of filtered) {
-    const key = [row.crop.toLowerCase(), row.state.toLowerCase(), row.district.toLowerCase(), row.market.toLowerCase()].join("|");
+    const source = row.source === "demo" ? "demo" : "imported";
+    const key = [source, row.crop.toLowerCase(), row.state.toLowerCase(), row.district.toLowerCase(), row.market.toLowerCase()].join("|");
     const group = groups.get(key) ?? [];
     group.push(row);
     groups.set(key, group);
@@ -221,6 +234,7 @@ function buildForecasts(history: HistoryRow[], search: string): Forecast[] {
       slopePerDay: slope,
       rSquared,
       reliability,
+      source: latest.source === "demo" ? "demo" : "imported",
       predictions,
     }];
   }).sort((a, b) => b.samples - a.samples);
@@ -232,12 +246,13 @@ export default function MarketPrices() {
   const [history, setHistory] = useState<HistoryRow[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return [];
+      if (!saved) return buildDemoHistory();
       const parsed = JSON.parse(saved) as HistoryRow[];
-      return Array.isArray(parsed) ? parsed.filter((row) =>
+      const valid = Array.isArray(parsed) ? parsed.filter((row) =>
         row && typeof row.crop === "string" && typeof row.date === "string" &&
         typeof row.price === "number" && Number.isFinite(row.price) && row.price > 0
-      ) : [];
+      ).map((row) => ({ ...row, source: row.source === "demo" ? "demo" as const : "imported" as const })) : [];
+      return valid.length ? valid : buildDemoHistory();
     } catch {
       return [];
     }
@@ -292,12 +307,13 @@ export default function MarketPrices() {
       }
       const combined = new Map<string, HistoryRow>();
       for (const row of [...history, ...parsed.rows]) {
-        const key = [row.crop, row.state, row.district, row.market, row.date].join("|").toLowerCase();
+        const source = row.source === "demo" ? "demo" : "imported";
+        const key = [source, row.crop, row.state, row.district, row.market, row.date].join("|").toLowerCase();
         combined.set(key, row);
       }
       const next = [...combined.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-20000);
       setHistory(next);
-      setImportMessage(`Imported ${parsed.rows.length} rows. ${parsed.errors} invalid rows skipped. ${next.length} total records saved on this device.`);
+      setImportMessage(`Imported ${parsed.rows.length} rows. ${parsed.errors} invalid rows skipped. Demo records remain separately labelled.`);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Could not read this CSV file.");
     }
@@ -335,7 +351,7 @@ export default function MarketPrices() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><FileSpreadsheet className="h-5 w-5" /> Build your local price history</CardTitle>
           <CardDescription>
-            Import an AGMARKNET/data.gov.in CSV or your own historical records. Required columns: commodity, arrival_date, modal_price. Prices must be in ₹ per quintal. Your imported data stays in this browser and is not uploaded.
+            Import an AGMARKNET/data.gov.in CSV or your own historical records. Required columns: commodity, arrival_date, modal_price. Prices must be in ₹ per quintal. Imported data stays in this browser and is not uploaded. Sample records are synthetic and clearly marked.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -361,13 +377,20 @@ export default function MarketPrices() {
             >
               Open official AGMARKNET CSV <ExternalLink className="h-4 w-4" />
             </a>
+            <Button type="button" variant="outline" onClick={() => {
+              setHistory((current) => [...current.filter((row) => row.source !== "demo"), ...buildDemoHistory()]);
+              setImportMessage("Illustrative Gujarat demo records restored. They are simulated, not official market observations.");
+              setImportError("");
+            }}>
+              <Sprout className="mr-2 h-4 w-4" /> Restore demo data
+            </Button>
             <Button type="button" variant="ghost" onClick={() => {
-              if (window.confirm("Delete all imported mandi history saved in this browser?")) {
-                setHistory([]);
-                setImportMessage("Imported price history cleared from this browser.");
+              if (window.confirm("Delete imported mandi history from this browser? The clearly labelled demo sample will remain.")) {
+                setHistory((current) => current.filter((row) => row.source === "demo"));
+                setImportMessage("Imported price history cleared. Demo sample records remain separate.");
                 setImportError("");
               }
-            }} disabled={history.length === 0}>
+            }} disabled={!history.some((row) => row.source !== "demo")}>
               <Trash2 className="mr-2 h-4 w-4" /> Clear imported data
             </Button>
           </div>
@@ -397,7 +420,7 @@ export default function MarketPrices() {
             <div className="rounded-lg border border-dashed px-6 py-10 text-center">
               <p className="font-medium">Not enough historical data to predict yet</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Import at least 6 valid price records on 3 or more dates for the same crop and market. If the dataset is missing, AgriSmart will not invent a forecast.
+                Restore the simulated Gujarat demo dataset to test forecasts immediately, or import at least 6 real records across 3 or more dates for the same crop and mandi. Demo values are never official market prices.
               </p>
             </div>
           ) : (
@@ -410,7 +433,12 @@ export default function MarketPrices() {
                         <CardTitle className="text-lg">{forecast.crop}</CardTitle>
                         <CardDescription className="mt-1 flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{forecast.location}</CardDescription>
                       </div>
-                      <Badge variant="secondary">{forecast.reliability} reliability</Badge>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant="secondary">{forecast.reliability} reliability</Badge>
+                        {forecast.source === "demo"
+                          ? <Badge className="border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-100">Simulated demo · not official</Badge>
+                          : <Badge variant="outline">Imported CSV</Badge>}
+                      </div>
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {forecast.samples} records · {formatMarketDate(forecast.firstDate)} to {formatMarketDate(forecast.lastDate)}
