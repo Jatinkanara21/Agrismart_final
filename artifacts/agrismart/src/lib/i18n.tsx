@@ -23,8 +23,8 @@ const dict = {
   'home.title1': { en: 'Manage your farm with', gu: 'તમારું ખેતર સંભાળો' },
   'home.title2': { en: 'confidence.', gu: 'વિશ્વાસ સાથે.' },
   'home.sub': {
-    en: 'AgriSmart provides intelligent decision support, real-time market insights, and comprehensive tracking for modern Indian farmers.',
-    gu: 'AgriSmart આધુનિક ભારતીય ખેડૂતો માટે સ્માર્ટ સલાહ, બજારની માહિતી અને ખેતીનો પૂરો હિસાબ રાખવાની સુવિધા આપે છે.',
+    en: 'AgriSmart provides farm-management tools, weather information, and official market-price access when the secure server feed is configured.',
+    gu: 'AgriSmart ખેડૂતોને ખેતર વ્યવસ્થાપન, હવામાનની માહિતી અને સુરક્ષિત સર્વર ઉપલબ્ધ હોય ત્યારે સત્તાવાર બજાર ભાવની સુવિધા આપે છે.',
   },
   'home.cta': { en: 'Start Managing Your Farm', gu: 'તમારું ખેતર સંભાળવાનું શરૂ કરો' },
   'home.cta2': { en: 'Sign In to Dashboard', gu: 'ડેશબોર્ડમાં સાઇન ઇન કરો' },
