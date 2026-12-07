@@ -15,16 +15,16 @@ import {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[#fdfbf7] px-4 py-10">
-      <div className="w-full max-w-md space-y-4">
-        <div className="flex items-center justify-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-gradient-to-br from-[#f5f7ed] via-[#fdfbf7] to-[#e8f1e5] px-4 py-10">
+      <div className="relative z-10 w-full max-w-md space-y-5">
+        <div className="flex items-center justify-center gap-3 pb-1">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <Sprout className="h-5 w-5" />
           </div>
-          <span className="text-2xl font-bold tracking-tight">AgriSmart</span>
+          <div><span className="block text-2xl font-bold tracking-tight text-[#1a3821]">AgriSmart</span><span className="block text-xs text-muted-foreground">Your farm. Your decisions.</span></div>
         </div>
         {children}
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="rounded-lg border border-amber-200 bg-amber-50/90 px-4 py-3 text-center text-xs leading-relaxed text-amber-900">
           <FlaskConical className="mr-1 inline h-3.5 w-3.5" />
           Demo build: there are no real accounts or passwords. Everything you enter stays in this
           browser only.
@@ -76,8 +76,9 @@ export function DemoSignInPage() {
     <Shell>
       <Card>
         <CardHeader>
-          <CardTitle>Welcome to AgriSmart</CardTitle>
-          <CardDescription>Sign in to access your farm dashboard</CardDescription>
+          <div className="mb-1 inline-flex w-fit items-center rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-800">Demo access</div>
+          <CardTitle className="text-2xl">Welcome back</CardTitle>
+          <CardDescription>Choose a sample workspace or continue with a demo account.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <QuickAccess onDone={() => navigate('/dashboard')} />
@@ -88,7 +89,7 @@ export function DemoSignInPage() {
           </div>
           <form onSubmit={submit} className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email address</Label>
               <Input
                 id="email"
                 type="email"
@@ -98,7 +99,7 @@ export function DemoSignInPage() {
                   setEmail(e.target.value);
                   setError('');
                 }}
-                placeholder="you@example.com"
+                placeholder="name@example.com"
               />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
@@ -137,8 +138,9 @@ export function DemoSignUpPage() {
     <Shell>
       <Card>
         <CardHeader>
-          <CardTitle>Join AgriSmart</CardTitle>
-          <CardDescription>Create an account to manage your farms</CardDescription>
+          <div className="mb-1 inline-flex w-fit items-center rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-800">Demo access</div>
+          <CardTitle className="text-2xl">Create your workspace</CardTitle>
+          <CardDescription>Set up a local demo profile to explore AgriSmart.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={submit} className="space-y-3">
