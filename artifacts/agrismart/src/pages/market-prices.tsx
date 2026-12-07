@@ -50,8 +50,10 @@ function buildDemoHistory(): HistoryRow[] {
   ];
   const offsets = [18,16,14,12,10,8,6,4,2,0];
   return series.flatMap((item) => item.prices.map((price,index) => {
-    const date = new Date(); date.setUTCHours(0,0,0,0); date.setUTCDate(date.getUTCDate()-offsets[index]);
-    return { crop:item.crop,state:"Gujarat",district:item.district,market:item.market,date:date.toISOString().slice(0,10),price,source:"demo" as const };
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offsets[index]);
+    const dateText = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+    return { crop:item.crop,state:"Gujarat",district:item.district,market:item.market,date:dateText,price,source:"demo" as const };
   }));
 }
 
@@ -254,7 +256,7 @@ export default function MarketPrices() {
       ).map((row) => ({ ...row, source: row.source === "demo" ? "demo" as const : "imported" as const })) : [];
       return valid.length ? valid : buildDemoHistory();
     } catch {
-      return [];
+      return buildDemoHistory();
     }
   });
   const [importMessage, setImportMessage] = useState("");
