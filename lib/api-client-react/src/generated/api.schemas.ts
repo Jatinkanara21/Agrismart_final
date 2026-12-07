@@ -51,6 +51,8 @@ export interface AdminUser {
   email: string;
   /** @nullable */
   name?: string | null;
+  /** @nullable */
+  state?: string | null;
   role: AdminUserRole;
   createdAt: string;
   farmsCount?: number;
@@ -147,6 +149,11 @@ export interface Crop {
      * @nullable
      */
   actualYield?: number | null;
+  /**
+     * Price per kg the harvest was sold at (INR)
+     * @nullable
+     */
+  salePricePerKg?: number | null;
   /** @nullable */
   notes?: string | null;
   createdAt: string;
@@ -171,6 +178,11 @@ export interface CropInput {
   harvestDate?: string;
   expectedYield?: number;
   actualYield?: number;
+  /**
+     * Price per kg the harvest was sold at (INR)
+     * @minimum 0
+     */
+  salePricePerKg?: number;
   notes?: string;
 }
 
@@ -419,6 +431,9 @@ export interface DashboardSummary {
   activeCrops: number;
   totalCrops?: number;
   totalExpenses: number;
+  /** Actual yield x sale price, for harvested crops that have both recorded */
+  totalRevenue?: number;
+  /** totalRevenue minus the expenses linked to those same crops */
   estimatedProfit: number;
   recentAlerts: DashboardSummaryRecentAlertsItem[];
   expenseByCategory: DashboardSummaryExpenseByCategoryItem[];

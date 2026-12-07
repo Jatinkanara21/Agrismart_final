@@ -92,7 +92,7 @@ export default function Fertilizer() {
           <Beaker className="h-8 w-8 text-primary" />
           Fertilizer Assistant
         </h1>
-        <p className="text-muted-foreground mt-1">Get AI-powered nutrient recommendations based on your soil test results.</p>
+        <p className="text-muted-foreground mt-1">Get nutrient recommendations based on your soil test results.</p>
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6">

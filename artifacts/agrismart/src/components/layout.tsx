@@ -1,5 +1,7 @@
 import { Link, useLocation } from 'wouter';
-import { useUser, useClerk } from '@clerk/react';
+import { DemoBanner, useIdentity } from '@/auth/identity';
+import { useIsAdmin } from '@/hooks/use-is-admin';
+import { useT, type TKey } from '@/lib/i18n';
 import { 
   Tractor, 
   Sprout, 
@@ -11,28 +13,29 @@ import {
   Settings, 
   Users, 
   LogOut,
+  Languages,
   Menu,
   X
 } from 'lucide-react';
 import { useState } from 'react';
 
-const navItems = [
-  { name: 'Dashboard', path: '/dashboard', icon: Activity },
-  { name: 'Farms', path: '/farms', icon: Tractor },
-  { name: 'Expenses', path: '/expenses', icon: IndianRupee },
-  { name: 'Disease Detection', path: '/disease-detection', icon: Sprout },
-  { name: 'Fertilizer', path: '/fertilizer', icon: Beaker },
-  { name: 'Market Prices', path: '/market-prices', icon: TrendingUp },
-  { name: 'Weather', path: '/weather', icon: CloudSun },
+const navItems: Array<{ name: string; key: TKey; path: string; icon: typeof Activity }> = [
+  { name: 'Dashboard', key: 'nav.dashboard', path: '/dashboard', icon: Activity },
+  { name: 'Farms', key: 'nav.farms', path: '/farms', icon: Tractor },
+  { name: 'Expenses', key: 'nav.expenses', path: '/expenses', icon: IndianRupee },
+  { name: 'Disease Detection', key: 'nav.disease', path: '/disease-detection', icon: Sprout },
+  { name: 'Fertilizer', key: 'nav.fertilizer', path: '/fertilizer', icon: Beaker },
+  { name: 'Market Prices', key: 'nav.market', path: '/market-prices', icon: TrendingUp },
+  { name: 'Weather', key: 'nav.weather', path: '/weather', icon: CloudSun },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { t, toggle } = useT();
+  const { signOut } = useIdentity();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isAdmin = user?.publicMetadata?.role === 'admin';
+  const { isAdmin } = useIsAdmin();
 
   const NavLinks = () => (
     <nav className="space-y-1 mt-6 px-3">
@@ -51,7 +54,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileOpen(false)}
           >
             <Icon className="h-5 w-5" />
-            {item.name}
+            {t(item.key)}
           </Link>
         );
       })}
@@ -67,7 +70,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           onClick={() => setMobileOpen(false)}
         >
           <Users className="h-5 w-5" />
-          Admin
+          {t('nav.admin')}
         </Link>
       )}
     </nav>
@@ -119,20 +122,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileOpen(false)}
           >
             <Settings className="h-5 w-5" />
-            Settings
+            {t('nav.settings')}
           </Link>
           <button
-            onClick={() => signOut({ redirectUrl: '/' })}
+            onClick={signOut}
             className="flex w-full items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
           >
             <LogOut className="h-5 w-5" />
-            Sign Out
+            {t('nav.signout')}
+          </button>
+          <button
+            onClick={toggle}
+            className="flex w-full items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors"
+          >
+            <Languages className="h-5 w-5" />
+            {t('lang.switch')}
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        <DemoBanner />
         {/* Mobile Header */}
         <header className="h-16 bg-card border-b flex items-center px-4 md:hidden shrink-0">
           <button

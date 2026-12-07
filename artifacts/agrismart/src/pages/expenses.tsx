@@ -26,6 +26,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FileDown } from 'lucide-react';
+import { useIdentity } from '@/auth/identity';
+import { downloadExpenseReport } from '@/lib/expense-report';
 import { useToast } from '@/hooks/use-toast';
 import { ExpenseCategory } from '@workspace/api-client-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
@@ -39,6 +42,7 @@ export default function Expenses() {
   const queryClient = useQueryClient();
 
   const { data: farms } = useListFarms();
+  const { identity } = useIdentity();
   const farmIdParam = selectedFarm !== 'all' ? Number(selectedFarm) : undefined;
   
   const { data: expenses, isLoading: expensesLoading } = useListExpenses(
@@ -132,6 +136,23 @@ export default function Expenses() {
               ))}
             </SelectContent>
           </Select>
+
+          <Button
+            variant="outline"
+            disabled={!expenses || expenses.length === 0}
+            onClick={() =>
+              downloadExpenseReport({
+                expenses: expenses ?? [],
+                summary,
+                farms: farms ?? [],
+                farmFilter: selectedFarm,
+                ownerName: identity?.name,
+              }).catch(() => toast({ title: 'Could not create the PDF', variant: 'destructive' }))
+            }
+          >
+            <FileDown className="h-4 w-4 mr-2" />
+            Export PDF
+          </Button>
 
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>

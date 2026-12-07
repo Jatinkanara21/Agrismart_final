@@ -180,6 +180,7 @@ export const ListCropsResponseItem = zod.object({
   "harvestDate": zod.coerce.date().nullish(),
   "expectedYield": zod.number().nullish().describe('Expected yield in kg'),
   "actualYield": zod.number().nullish().describe('Actual yield in kg'),
+  "salePricePerKg": zod.number().nullish().describe('Price per kg the harvest was sold at (INR)'),
   "notes": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -194,6 +195,8 @@ export const CreateCropParams = zod.object({
 })
 
 
+export const createCropBodySalePricePerKgMin = 0;
+
 
 
 export const CreateCropBody = zod.object({
@@ -204,6 +207,7 @@ export const CreateCropBody = zod.object({
   "harvestDate": zod.coerce.date().optional(),
   "expectedYield": zod.number().optional(),
   "actualYield": zod.number().optional(),
+  "salePricePerKg": zod.number().min(createCropBodySalePricePerKgMin).optional().describe('Price per kg the harvest was sold at (INR)'),
   "notes": zod.string().optional()
 })
 
@@ -217,6 +221,7 @@ export const CreateCropResponse = zod.object({
   "harvestDate": zod.coerce.date().nullish(),
   "expectedYield": zod.number().nullish().describe('Expected yield in kg'),
   "actualYield": zod.number().nullish().describe('Actual yield in kg'),
+  "salePricePerKg": zod.number().nullish().describe('Price per kg the harvest was sold at (INR)'),
   "notes": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -239,6 +244,7 @@ export const GetCropResponse = zod.object({
   "harvestDate": zod.coerce.date().nullish(),
   "expectedYield": zod.number().nullish().describe('Expected yield in kg'),
   "actualYield": zod.number().nullish().describe('Actual yield in kg'),
+  "salePricePerKg": zod.number().nullish().describe('Price per kg the harvest was sold at (INR)'),
   "notes": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -252,6 +258,8 @@ export const UpdateCropParams = zod.object({
 })
 
 
+export const updateCropBodySalePricePerKgMin = 0;
+
 
 
 export const UpdateCropBody = zod.object({
@@ -262,6 +270,7 @@ export const UpdateCropBody = zod.object({
   "harvestDate": zod.coerce.date().optional(),
   "expectedYield": zod.number().optional(),
   "actualYield": zod.number().optional(),
+  "salePricePerKg": zod.number().min(updateCropBodySalePricePerKgMin).optional().describe('Price per kg the harvest was sold at (INR)'),
   "notes": zod.string().optional()
 })
 
@@ -275,6 +284,7 @@ export const UpdateCropResponse = zod.object({
   "harvestDate": zod.coerce.date().nullish(),
   "expectedYield": zod.number().nullish().describe('Expected yield in kg'),
   "actualYield": zod.number().nullish().describe('Actual yield in kg'),
+  "salePricePerKg": zod.number().nullish().describe('Price per kg the harvest was sold at (INR)'),
   "notes": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -297,8 +307,8 @@ export const ListExpensesQueryParams = zod.object({
   "farmId": zod.coerce.number().optional(),
   "cropId": zod.coerce.number().optional(),
   "category": zod.coerce.string().optional(),
-  "from": zod.date().optional(),
-  "to": zod.date().optional()
+  "from": zod.coerce.date().optional(),
+  "to": zod.coerce.date().optional()
 })
 
 export const ListExpensesResponseItem = zod.object({
@@ -591,7 +601,7 @@ export const ListMarketPricesQueryParams = zod.object({
   "crop": zod.coerce.string().optional(),
   "state": zod.coerce.string().optional(),
   "market": zod.coerce.string().optional(),
-  "date": zod.date().optional()
+  "date": zod.coerce.date().optional()
 })
 
 export const ListMarketPricesResponse = zod.object({
@@ -658,7 +668,8 @@ export const GetDashboardResponse = zod.object({
   "activeCrops": zod.number(),
   "totalCrops": zod.number().optional(),
   "totalExpenses": zod.number(),
-  "estimatedProfit": zod.number(),
+  "totalRevenue": zod.number().optional().describe('Actual yield x sale price, for harvested crops that have both recorded'),
+  "estimatedProfit": zod.number().describe('totalRevenue minus the expenses linked to those same crops'),
   "recentAlerts": zod.array(zod.object({
   "id": zod.number(),
   "type": zod.enum(['disease', 'weather', 'price']),
@@ -698,6 +709,7 @@ export const AdminListUsersResponseItem = zod.object({
   "clerkId": zod.string(),
   "email": zod.string(),
   "name": zod.string().nullish(),
+  "state": zod.string().nullish(),
   "role": zod.enum(['farmer', 'admin']),
   "createdAt": zod.coerce.date(),
   "farmsCount": zod.number().optional()
@@ -721,6 +733,7 @@ export const AdminUpdateUserRoleResponse = zod.object({
   "clerkId": zod.string(),
   "email": zod.string(),
   "name": zod.string().nullish(),
+  "state": zod.string().nullish(),
   "role": zod.enum(['farmer', 'admin']),
   "createdAt": zod.coerce.date(),
   "farmsCount": zod.number().optional()

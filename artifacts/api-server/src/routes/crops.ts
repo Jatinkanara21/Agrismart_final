@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, and } from "drizzle-orm";
 import { db, cropsTable, farmsTable } from "@workspace/db";
 import { requireDbUser } from "../lib/auth";
+import { toDateString, toOptionalDateString } from "@workspace/agri-core";
 import {
   ListCropsParams,
   CreateCropParams,
@@ -57,7 +58,12 @@ router.post("/farms/:farmId/crops", requireDbUser, async (req, res): Promise<voi
   }
   const [crop] = await db
     .insert(cropsTable)
-    .values({ ...parsed.data, farmId: params.data.farmId })
+    .values({
+      ...parsed.data,
+      plantingDate: toDateString(parsed.data.plantingDate),
+      harvestDate: toOptionalDateString(parsed.data.harvestDate),
+      farmId: params.data.farmId,
+    })
     .returning();
   res.status(201).json(crop);
 });
@@ -103,7 +109,11 @@ router.put("/crops/:id", requireDbUser, async (req, res): Promise<void> => {
   }
   const [updated] = await db
     .update(cropsTable)
-    .set(parsed.data)
+    .set({
+      ...parsed.data,
+      plantingDate: toDateString(parsed.data.plantingDate),
+      harvestDate: toOptionalDateString(parsed.data.harvestDate),
+    })
     .where(eq(cropsTable.id, params.data.id))
     .returning();
   res.json(updated);

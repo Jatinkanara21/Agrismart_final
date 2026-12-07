@@ -1,6 +1,6 @@
-# [Project name]
+# AgriSmart
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Farm management and decision support for Indian farmers: farms, crops, expenses, fertilizer advice, weather and mandi prices.
 
 ## Run & Operate
 
@@ -22,7 +22,9 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` API contract; `lib/db/src/schema` DB; `lib/agri-core` shared rules
+- `artifacts/agrismart` frontend; `artifacts/api-server` API
+- See README.md
 
 ## Architecture decisions
 

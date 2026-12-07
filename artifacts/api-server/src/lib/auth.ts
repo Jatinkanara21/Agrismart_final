@@ -1,8 +1,35 @@
-import { getAuth } from "@clerk/express";
+import { getAuth, clerkClient } from "@clerk/express";
 import type { Request, Response, NextFunction } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
+
+/**
+ * Comma-separated list of emails that become admins automatically
+ * (ADMIN_EMAILS="a@x.com,b@y.com"). Only a *verified* Clerk email counts.
+ */
+const adminEmails = new Set(
+  (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+);
+const adminChecked = new Set<string>();
+
+async function lookupClerkIdentity(clerkId: string) {
+  try {
+    const u = await clerkClient.users.getUser(clerkId);
+    const primary = u.emailAddresses.find((e) => e.id === u.primaryEmailAddressId);
+    return {
+      email: primary?.emailAddress ?? "",
+      verified: primary?.verification?.status === "verified",
+      name: [u.firstName, u.lastName].filter(Boolean).join(" ") || null,
+    };
+  } catch (err) {
+    logger.warn({ err }, "Could not look up Clerk user");
+    return null;
+  }
+}
 
 // Extend Express Request to carry userId and dbUser
 declare global {
@@ -46,10 +73,25 @@ export const requireDbUser = async (req: Request, res: Response, next: NextFunct
   try {
     let [user] = await db.select().from(usersTable).where(eq(usersTable.clerkId, clerkId));
     if (!user) {
-      // JIT provision: create the user record
-      const email = (auth.sessionClaims?.email as string) ?? "";
-      const name = (auth.sessionClaims?.name as string) ?? null;
-      [user] = await db.insert(usersTable).values({ clerkId, email, name }).returning();
+      // JIT provision: create the user record. Session claims rarely carry the
+      // email, so ask Clerk for it.
+      const identity = await lookupClerkIdentity(clerkId);
+      const email = identity?.email || ((auth.sessionClaims?.email as string) ?? "");
+      const name = identity?.name ?? ((auth.sessionClaims?.name as string) ?? null);
+      const role = identity?.verified && adminEmails.has(email.toLowerCase()) ? "admin" : "farmer";
+      [user] = await db.insert(usersTable).values({ clerkId, email, name, role }).returning();
+      adminChecked.add(clerkId);
+    } else if (adminEmails.size > 0 && user.role !== "admin" && !adminChecked.has(clerkId)) {
+      // Existing account whose email was added to ADMIN_EMAILS later.
+      adminChecked.add(clerkId);
+      const identity = await lookupClerkIdentity(clerkId);
+      if (identity?.verified && adminEmails.has(identity.email.toLowerCase())) {
+        [user] = await db
+          .update(usersTable)
+          .set({ role: "admin", email: identity.email })
+          .where(eq(usersTable.id, user.id))
+          .returning();
+      }
     }
     req.dbUserId = user.id;
     req.dbUserRole = user.role;

@@ -16,5 +16,10 @@ export interface CropInput {
   harvestDate?: Date;
   expectedYield?: number;
   actualYield?: number;
+  /**
+     * Price per kg the harvest was sold at (INR)
+     * @minimum 0
+     */
+  salePricePerKg?: number;
   notes?: string;
 }

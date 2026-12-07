@@ -4,6 +4,7 @@ import {
   useCreateDiseaseDetection,
   useListFarms,
   useListCrops,
+  getListCropsQueryKey,
   getListDiseaseDetectionsQueryKey
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -25,6 +26,37 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
+/**
+ * Shrinks the photo to at most 800px on its longest side and re-encodes it as
+ * JPEG. Phone photos are several MB; this keeps uploads fast and the scan
+ * history small while leaving plenty of detail for a leaf.
+ */
+function downscaleImage(file: File, maxSize = 800, quality = 0.8): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvas unavailable'));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Unreadable image'));
+    };
+    img.src = url;
+  });
+}
+
 export default function DiseaseDetection() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -42,7 +74,7 @@ export default function DiseaseDetection() {
   // Load crops for selected farm
   const { data: crops } = useListCrops(
     Number(selectedFarm), 
-    { query: { enabled: !!selectedFarm, queryKey: ['crops', selectedFarm] } }
+    { query: { enabled: !!selectedFarm, queryKey: getListCropsQueryKey(Number(selectedFarm)) } }
   );
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,11 +88,12 @@ export default function DiseaseDetection() {
       const previewUrl = URL.createObjectURL(file);
       setImagePreview(previewUrl);
 
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImageBase64(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      downscaleImage(file)
+        .then(setImageBase64)
+        .catch(() => {
+          toast({ title: 'Could not read that image. Try a JPG or PNG.', variant: 'destructive' });
+          setImagePreview(null);
+        });
     }
   };
 
@@ -76,7 +109,7 @@ export default function DiseaseDetection() {
 
     setAnalyzing(true);
     
-    // Simulate AI processing delay for better UX
+    // Short pause so the "Analyzing" state is visible
     setTimeout(() => {
       createDetection.mutate(
         {
@@ -94,8 +127,9 @@ export default function DiseaseDetection() {
             setImageBase64(null);
             setAnalyzing(false);
           },
-          onError: () => {
-            toast({ title: 'Analysis failed', variant: 'destructive' });
+          onError: (error) => {
+            const reason = (error as { data?: { error?: string } }).data?.error;
+            toast({ title: 'Analysis failed', description: reason, variant: 'destructive' });
             setAnalyzing(false);
           }
         }
@@ -116,7 +150,7 @@ export default function DiseaseDetection() {
           <Leaf className="h-8 w-8 text-primary" />
           Disease Detection
         </h1>
-        <p className="text-muted-foreground mt-1">Upload leaf images for AI-powered disease identification.</p>
+        <p className="text-muted-foreground mt-1">Upload a close-up leaf photo for a colour-based health screening.</p>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
@@ -245,7 +279,7 @@ export default function DiseaseDetection() {
 
                       <div className="mb-4">
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-muted-foreground font-medium">AI Confidence</span>
+                          <span className="text-muted-foreground font-medium">Match Confidence</span>
                           <span className="font-bold">{Math.round(detection.confidence * 100)}%</span>
                         </div>
                         <Progress 

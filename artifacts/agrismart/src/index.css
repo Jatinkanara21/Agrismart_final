@@ -123,7 +123,7 @@
   --chart-4: 43 74% 66%;
   --chart-5: 27 87% 55%;
 
-  --app-font-sans: 'Inter', sans-serif;
+  --app-font-sans: 'Inter', 'Noto Sans Gujarati', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: 0.5rem;

@@ -27,6 +27,11 @@ export interface Crop {
      * @nullable
      */
   actualYield?: number | null;
+  /**
+     * Price per kg the harvest was sold at (INR)
+     * @nullable
+     */
+  salePricePerKg?: number | null;
   /** @nullable */
   notes?: string | null;
   createdAt: Date;

@@ -1,8 +1,11 @@
 import { Link } from "wouter";
+import { Languages } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { ArrowRight, Leaf, Sprout, ShieldCheck, BarChart3, CloudSun, Target, Beaker, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
+  const { t, toggle } = useT();
   return (
     <div className="min-h-screen bg-background flex flex-col font-sans selection:bg-primary/20">
       <header className="border-b bg-card/80 backdrop-blur-md sticky top-0 z-50">
@@ -14,11 +17,15 @@ export default function Home() {
             <span className="font-bold text-xl tracking-tight text-foreground">AgriSmart</span>
           </div>
           <div className="flex items-center gap-4">
+            <Button variant="ghost" size="sm" onClick={toggle}>
+              <Languages className="mr-1.5 h-4 w-4" />
+              {t('lang.switch')}
+            </Button>
             <Button variant="ghost" asChild>
-              <Link href="/sign-in">Sign In</Link>
+              <Link href="/sign-in">{t('home.signin')}</Link>
             </Button>
             <Button className="bg-primary hover:bg-primary/90 text-primary-foreground" asChild>
-              <Link href="/sign-up">Get Started</Link>
+              <Link href="/sign-up">{t('home.start')}</Link>
             </Button>
           </div>
         </div>
@@ -32,27 +39,27 @@ export default function Home() {
           <div className="container mx-auto max-w-5xl relative z-10 text-center">
             <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-sm font-medium text-primary mb-6">
               <Leaf className="mr-2 h-4 w-4" />
-              The modern operating system for your farm
+              {t('home.badge')}
             </div>
             
             <h1 className="mx-auto mb-8 max-w-4xl text-4xl font-bold leading-none tracking-tight text-foreground sm:text-5xl xl:text-7xl">
-              Manage your farm with{" "}
-              <span className="hero-gradient-text block">confidence.</span>
+              {t('home.title1')}{" "}
+              <span className="hero-gradient-text block">{t('home.title2')}</span>
             </h1>
             
             <p className="mx-auto mb-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:mb-8 sm:text-lg xl:text-xl">
-              AgriSmart provides intelligent decision support, real-time market insights, and comprehensive tracking for modern Indian farmers. Your expert agronomist in your pocket.
+              {t('home.sub')}
             </p>
             
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Button size="lg" className="h-10 px-6 text-sm bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 sm:h-11 sm:px-8 sm:text-base xl:h-14" asChild>
                 <Link href="/sign-up">
-                  Start Managing Your Farm <ArrowRight className="ml-2 h-5 w-5" />
+                  {t('home.cta')} <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" className="h-10 px-6 text-sm border-border hover:bg-accent hover:text-accent-foreground sm:h-11 sm:px-8 sm:text-base xl:h-14" asChild>
                 <Link href="/sign-in">
-                  Sign In to Dashboard
+                  {t('home.cta2')}
                 </Link>
               </Button>
             </div>
@@ -85,7 +92,7 @@ export default function Home() {
                 },
                 {
                   title: "Disease Detection",
-                  desc: "Upload photos of affected leaves to get instant, AI-powered disease identification and treatment advice.",
+                  desc: "Upload photos of affected leaves to get an instant colour-based health screening and treatment advice.",
                   icon: ShieldCheck,
                   color: "text-red-600",
                   bg: "bg-red-600/10"

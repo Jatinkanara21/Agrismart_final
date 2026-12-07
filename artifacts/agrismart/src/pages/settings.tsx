@@ -1,4 +1,3 @@
-import { useUser } from '@clerk/react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -11,7 +10,6 @@ import { User, Mail, Phone, MapPin } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Settings() {
-  const { user: clerkUser } = useUser();
   const { data: userProfile, isLoading } = useGetMe();
   const updateMe = useUpdateMe();
   const queryClient = useQueryClient();
@@ -79,7 +77,7 @@ export default function Settings() {
         <CardHeader>
           <CardTitle>Profile Information</CardTitle>
           <CardDescription>
-            Update your personal details. Email is managed via Clerk.
+            Update your personal details. Your email address cannot be changed here.
           </CardDescription>
         </CardHeader>
         <CardContent>

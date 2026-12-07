@@ -9,6 +9,7 @@ import {
   Calendar,
   CloudSun
 } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +17,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recha
 import { format } from 'date-fns';
 
 export default function Dashboard() {
+  const { t } = useT();
   const { data: dashboard, isLoading } = useGetDashboard();
 
   if (isLoading) {
@@ -53,14 +55,14 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Overview</h1>
-        <p className="text-muted-foreground mt-1">Here's what's happening on your farms today.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('dash.title')}</h1>
+        <p className="text-muted-foreground mt-1">{t('dash.sub')}</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card className="hover-elevate transition-all">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Farms</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('dash.farms')}</CardTitle>
             <Tractor className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
@@ -70,7 +72,7 @@ export default function Dashboard() {
         
         <Card className="hover-elevate transition-all">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Active Crops</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('dash.crops')}</CardTitle>
             <Sprout className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
@@ -81,7 +83,7 @@ export default function Dashboard() {
 
         <Card className="hover-elevate transition-all">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Expenses</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('dash.expenses')}</CardTitle>
             <IndianRupee className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
@@ -92,12 +94,27 @@ export default function Dashboard() {
 
         <Card className="hover-elevate transition-all">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Est. Profit</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('dash.profit')}</CardTitle>
             <TrendingUp className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">₹{dashboard.estimatedProfit.toLocaleString('en-IN')}</div>
-            <p className="text-xs text-muted-foreground mt-1">Based on current market prices</p>
+            {dashboard.totalRevenue ? (
+              <>
+                <div className={`text-2xl font-bold ${dashboard.estimatedProfit < 0 ? 'text-destructive' : 'text-foreground'}`}>
+                  ₹{dashboard.estimatedProfit.toLocaleString('en-IN')}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Revenue ₹{dashboard.totalRevenue.toLocaleString('en-IN')} − costs of sold crops
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-muted-foreground">—</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Record yield and sale price on a harvested crop
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -105,7 +122,7 @@ export default function Dashboard() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Expense Breakdown</CardTitle>
+            <CardTitle>{t('dash.breakdown')}</CardTitle>
           </CardHeader>
           <CardContent className="h-[300px]">
             {dashboard.expenseByCategory.length > 0 ? (
@@ -142,7 +159,7 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Upcoming Harvests</CardTitle>
+            <CardTitle>{t('dash.harvests')}</CardTitle>
           </CardHeader>
           <CardContent>
             {dashboard.upcomingHarvests.length > 0 ? (

@@ -1,0 +1,12 @@
+{
+  "name": "@workspace/agri-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "jpeg-js": "^0.4.4"
+  }
+}

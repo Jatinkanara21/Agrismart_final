@@ -15,6 +15,9 @@ export interface DashboardSummary {
   activeCrops: number;
   totalCrops?: number;
   totalExpenses: number;
+  /** Actual yield x sale price, for harvested crops that have both recorded */
+  totalRevenue?: number;
+  /** totalRevenue minus the expenses linked to those same crops */
   estimatedProfit: number;
   recentAlerts: DashboardSummaryRecentAlertsItem[];
   expenseByCategory: DashboardSummaryExpenseByCategoryItem[];

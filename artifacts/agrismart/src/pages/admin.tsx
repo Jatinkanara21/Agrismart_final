@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  getAdminListUsersQueryKey,
   useAdminListUsers,
   useAdminUpdateUserRole,
 } from "@workspace/api-client-react";
@@ -17,27 +18,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { useUser } from "@clerk/react";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function Admin() {
-  const { user: clerkUser } = useUser();
-  const isAdmin = clerkUser?.publicMetadata?.role === "admin";
+  const { isAdmin, me, isLoading: meLoading } = useIsAdmin();
   const [search, setSearch] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: users, isLoading } = useAdminListUsers({
-    query: { enabled: isAdmin },
+    query: { enabled: isAdmin, queryKey: getAdminListUsersQueryKey() },
   });
   const updateRole = useAdminUpdateUserRole();
 
   const handleRoleChange = (userId: string, newRole: string) => {
     updateRole.mutate(
-      { id: userId, data: { role: newRole as "user" | "admin" } },
+      { id: userId, data: { role: newRole as "farmer" | "admin" } },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["adminListUsers"] });
+          queryClient.invalidateQueries({ queryKey: getAdminListUsersQueryKey() });
           toast({ title: "Role updated successfully" });
         },
         onError: () => {
@@ -46,6 +46,10 @@ export default function Admin() {
       },
     );
   };
+
+  if (meLoading) {
+    return <Skeleton className="h-40 w-full" />;
+  }
 
   if (!isAdmin) {
     return (
@@ -171,7 +175,7 @@ export default function Admin() {
                   .slice(0, 2)
                   .join("")
                   .toUpperCase();
-                const isSelf = u.clerkId === clerkUser?.id;
+                const isSelf = u.id === me?.id;
 
                 return (
                   <div
@@ -212,7 +216,7 @@ export default function Admin() {
                         </Badge>
                       ) : (
                         <Select
-                          value={u.role ?? "user"}
+                          value={u.role ?? "farmer"}
                           onValueChange={(v) =>
                             handleRoleChange(String(u.id), v)
                           }
@@ -222,7 +226,7 @@ export default function Admin() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="user">User</SelectItem>
+                            <SelectItem value="farmer">Farmer</SelectItem>
                             <SelectItem value="admin">Admin</SelectItem>
                           </SelectContent>
                         </Select>

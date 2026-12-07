@@ -6,6 +6,7 @@ import {
   useDeleteCrop,
   useListExpenses,
   getListExpensesQueryKey,
+  getGetCropQueryKey,
 } from '@workspace/api-client-react';
 import { CropStatus } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -48,7 +49,7 @@ export default function CropDetail() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: crop, isLoading } = useGetCrop(cropId, { query: { enabled: !!cropId } });
+  const { data: crop, isLoading } = useGetCrop(cropId, { query: { enabled: !!cropId, queryKey: getGetCropQueryKey(cropId) } });
   const { data: expenses } = useListExpenses(
     { cropId },
     { query: { enabled: !!cropId, queryKey: getListExpensesQueryKey({ cropId }) } }
@@ -66,6 +67,7 @@ export default function CropDetail() {
     harvestDate: '',
     expectedYield: '',
     actualYield: '',
+    salePricePerKg: '',
     notes: '',
   });
 
@@ -79,6 +81,7 @@ export default function CropDetail() {
       harvestDate: crop.harvestDate ? crop.harvestDate.slice(0, 10) : '',
       expectedYield: crop.expectedYield != null ? String(crop.expectedYield) : '',
       actualYield: crop.actualYield != null ? String(crop.actualYield) : '',
+      salePricePerKg: crop.salePricePerKg != null ? String(crop.salePricePerKg) : '',
       notes: crop.notes ?? '',
     });
     setIsEditOpen(true);
@@ -93,10 +96,11 @@ export default function CropDetail() {
           name: editData.name,
           variety: editData.variety || undefined,
           status: editData.status,
-          plantingDate: editData.plantingDate || undefined,
+          plantingDate: editData.plantingDate,
           harvestDate: editData.harvestDate || undefined,
           expectedYield: editData.expectedYield ? Number(editData.expectedYield) : undefined,
           actualYield: editData.actualYield ? Number(editData.actualYield) : undefined,
+          salePricePerKg: editData.salePricePerKg ? Number(editData.salePricePerKg) : undefined,
           notes: editData.notes || undefined,
         },
       },
@@ -251,6 +255,17 @@ export default function CropDetail() {
                       onChange={(e) => setEditData((d) => ({ ...d, actualYield: e.target.value }))}
                     />
                   </div>
+                  <div className="space-y-1.5 col-span-2">
+                    <Label>Sale Price (₹ per kg)</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={editData.salePricePerKg}
+                      onChange={(e) => setEditData((d) => ({ ...d, salePricePerKg: e.target.value }))}
+                      placeholder="Used to calculate profit on the dashboard"
+                    />
+                  </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Notes</Label>
@@ -317,6 +332,7 @@ export default function CropDetail() {
             {crop.actualYield != null && (
               <p className="text-xs text-muted-foreground mt-1">
                 Actual: {Number(crop.actualYield).toLocaleString('en-IN')} kg
+                {crop.salePricePerKg != null && ` · sold at ₹${crop.salePricePerKg}/kg`}
               </p>
             )}
           </CardContent>

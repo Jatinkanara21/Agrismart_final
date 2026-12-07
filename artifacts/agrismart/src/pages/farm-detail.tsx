@@ -4,7 +4,8 @@ import {
   useGetFarm, 
   useListCrops, 
   useCreateCrop,
-  getListCropsQueryKey
+  getListCropsQueryKey,
+  getGetFarmQueryKey,
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -33,8 +34,8 @@ import { CropStatus } from '@workspace/api-client-react';
 export default function FarmDetail() {
   const { id } = useParams();
   const farmId = Number(id);
-  const { data: farm, isLoading: farmLoading } = useGetFarm(farmId, { query: { enabled: !!farmId } });
-  const { data: crops, isLoading: cropsLoading } = useListCrops(farmId, { query: { enabled: !!farmId } });
+  const { data: farm, isLoading: farmLoading } = useGetFarm(farmId, { query: { enabled: !!farmId, queryKey: getGetFarmQueryKey(farmId) } });
+  const { data: crops, isLoading: cropsLoading } = useListCrops(farmId, { query: { enabled: !!farmId, queryKey: getListCropsQueryKey(farmId) } });
   
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { toast } = useToast();

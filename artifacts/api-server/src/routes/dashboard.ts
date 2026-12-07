@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, count, sum, and, gte } from "drizzle-orm";
+import { eq, count, sum, and, gte, desc } from "drizzle-orm";
 import { db, farmsTable, cropsTable, expensesTable, diseaseDetectionsTable } from "@workspace/db";
 import { requireDbUser } from "../lib/auth";
 
@@ -56,7 +56,7 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
       .from(diseaseDetectionsTable)
       .innerJoin(farmsTable, eq(diseaseDetectionsTable.farmId, farmsTable.id))
       .where(eq(farmsTable.userId, userId))
-      .orderBy(diseaseDetectionsTable.createdAt)
+      .orderBy(desc(diseaseDetectionsTable.createdAt))
       .limit(5),
 
     // Upcoming harvests (next 30 days)
@@ -90,8 +90,27 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
     total: Number(r.total ?? 0),
   }));
 
-  // Estimated profit: assume 3x ROI for growing crops (simplified)
-  const estimatedProfit = totalExpenses * 2.5;
+  // Profit is based on what was actually recorded: for every harvested crop
+  // with both a yield and a sale price, revenue = yield x price, and its cost
+  // is the sum of expenses linked to that crop.
+  const harvested = await db
+    .select({ id: cropsTable.id, actualYield: cropsTable.actualYield, salePricePerKg: cropsTable.salePricePerKg })
+    .from(cropsTable)
+    .innerJoin(farmsTable, eq(cropsTable.farmId, farmsTable.id))
+    .where(and(eq(farmsTable.userId, userId), eq(cropsTable.status, "harvested")));
+  const sold = harvested.filter((c) => c.actualYield != null && c.salePricePerKg != null);
+  const totalRevenue = sold.reduce((sum, c) => sum + c.actualYield! * c.salePricePerKg!, 0);
+  let soldCosts = 0;
+  if (sold.length > 0) {
+    const ids = sold.map((c) => c.id);
+    const linked = await db
+      .select({ cropId: expensesTable.cropId, amount: expensesTable.amount })
+      .from(expensesTable)
+      .innerJoin(farmsTable, eq(expensesTable.farmId, farmsTable.id))
+      .where(eq(farmsTable.userId, userId));
+    soldCosts = linked.filter((e) => e.cropId != null && ids.includes(e.cropId)).reduce((s, e) => s + e.amount, 0);
+  }
+  const estimatedProfit = totalRevenue - soldCosts;
 
   // Recent alerts from disease detections
   const recentAlerts = recentDetections
@@ -123,6 +142,7 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
     activeCrops,
     totalCrops,
     totalExpenses,
+    totalRevenue,
     estimatedProfit,
     recentAlerts,
     expenseByCategory,

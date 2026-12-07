@@ -709,6 +709,8 @@ components:
           type: string
         name:
           type: ["string", "null"]
+        state:
+          type: ["string", "null"]
         role:
           type: string
           enum: [farmer, admin]
@@ -800,6 +802,9 @@ components:
         actualYield:
           type: ["number", "null"]
           description: Actual yield in kg
+        salePricePerKg:
+          type: ["number", "null"]
+          description: Price per kg the harvest was sold at (INR)
         notes:
           type: ["string", "null"]
         createdAt:
@@ -828,6 +833,10 @@ components:
           type: number
         actualYield:
           type: number
+        salePricePerKg:
+          type: number
+          minimum: 0
+          description: Price per kg the harvest was sold at (INR)
         notes:
           type: string
 
@@ -1139,8 +1148,12 @@ components:
           type: number
         totalExpenses:
           type: number
+        totalRevenue:
+          type: number
+          description: Actual yield x sale price, for harvested crops that have both recorded
         estimatedProfit:
           type: number
+          description: totalRevenue minus the expenses linked to those same crops
         recentAlerts:
           type: array
           items:
