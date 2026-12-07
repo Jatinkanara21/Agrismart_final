@@ -51,6 +51,8 @@ export interface AdminUser {
   email: string;
   /** @nullable */
   name?: string | null;
+  /** @nullable */
+  state?: string | null;
   role: AdminUserRole;
   createdAt: string;
   farmsCount?: number;

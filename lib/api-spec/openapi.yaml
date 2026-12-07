@@ -709,6 +709,8 @@ components:
           type: string
         name:
           type: ["string", "null"]
+        state:
+          type: ["string", "null"]
         role:
           type: string
           enum: [farmer, admin]

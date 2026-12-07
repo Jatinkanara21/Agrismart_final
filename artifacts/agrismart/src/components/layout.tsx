@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'wouter';
-import { useUser, useClerk } from '@clerk/react';
+import { DemoBanner, useIdentity } from '@/auth/identity';
+import { useIsAdmin } from '@/hooks/use-is-admin';
 import { 
   Tractor, 
   Sprout, 
@@ -28,11 +29,10 @@ const navItems = [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut } = useIdentity();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isAdmin = user?.publicMetadata?.role === 'admin';
+  const { isAdmin } = useIsAdmin();
 
   const NavLinks = () => (
     <nav className="space-y-1 mt-6 px-3">
@@ -122,7 +122,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             Settings
           </Link>
           <button
-            onClick={() => signOut({ redirectUrl: '/' })}
+            onClick={signOut}
             className="flex w-full items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
           >
             <LogOut className="h-5 w-5" />
@@ -133,6 +133,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        <DemoBanner />
         {/* Mobile Header */}
         <header className="h-16 bg-card border-b flex items-center px-4 md:hidden shrink-0">
           <button

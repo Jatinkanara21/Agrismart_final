@@ -4,6 +4,7 @@ import {
   useCreateDiseaseDetection,
   useListFarms,
   useListCrops,
+  getListCropsQueryKey,
   getListDiseaseDetectionsQueryKey
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -25,6 +26,37 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
+/**
+ * Shrinks the photo to at most 800px on its longest side and re-encodes it as
+ * JPEG. Phone photos are several MB; this keeps uploads fast and the scan
+ * history small while leaving plenty of detail for a leaf.
+ */
+function downscaleImage(file: File, maxSize = 800, quality = 0.8): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvas unavailable'));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Unreadable image'));
+    };
+    img.src = url;
+  });
+}
+
 export default function DiseaseDetection() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -42,7 +74,7 @@ export default function DiseaseDetection() {
   // Load crops for selected farm
   const { data: crops } = useListCrops(
     Number(selectedFarm), 
-    { query: { enabled: !!selectedFarm, queryKey: ['crops', selectedFarm] } }
+    { query: { enabled: !!selectedFarm, queryKey: getListCropsQueryKey(Number(selectedFarm)) } }
   );
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,11 +88,12 @@ export default function DiseaseDetection() {
       const previewUrl = URL.createObjectURL(file);
       setImagePreview(previewUrl);
 
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImageBase64(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      downscaleImage(file)
+        .then(setImageBase64)
+        .catch(() => {
+          toast({ title: 'Could not read that image. Try a JPG or PNG.', variant: 'destructive' });
+          setImagePreview(null);
+        });
     }
   };
 

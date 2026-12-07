@@ -297,8 +297,8 @@ export const ListExpensesQueryParams = zod.object({
   "farmId": zod.coerce.number().optional(),
   "cropId": zod.coerce.number().optional(),
   "category": zod.coerce.string().optional(),
-  "from": zod.date().optional(),
-  "to": zod.date().optional()
+  "from": zod.coerce.date().optional(),
+  "to": zod.coerce.date().optional()
 })
 
 export const ListExpensesResponseItem = zod.object({
@@ -591,7 +591,7 @@ export const ListMarketPricesQueryParams = zod.object({
   "crop": zod.coerce.string().optional(),
   "state": zod.coerce.string().optional(),
   "market": zod.coerce.string().optional(),
-  "date": zod.date().optional()
+  "date": zod.coerce.date().optional()
 })
 
 export const ListMarketPricesResponse = zod.object({
@@ -698,6 +698,7 @@ export const AdminListUsersResponseItem = zod.object({
   "clerkId": zod.string(),
   "email": zod.string(),
   "name": zod.string().nullish(),
+  "state": zod.string().nullish(),
   "role": zod.enum(['farmer', 'admin']),
   "createdAt": zod.coerce.date(),
   "farmsCount": zod.number().optional()
@@ -721,6 +722,7 @@ export const AdminUpdateUserRoleResponse = zod.object({
   "clerkId": zod.string(),
   "email": zod.string(),
   "name": zod.string().nullish(),
+  "state": zod.string().nullish(),
   "role": zod.enum(['farmer', 'admin']),
   "createdAt": zod.coerce.date(),
   "farmsCount": zod.number().optional()

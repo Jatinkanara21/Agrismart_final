@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { db, expensesTable, farmsTable } from "@workspace/db";
 import { requireDbUser } from "../lib/auth";
+import { toDateString } from "@workspace/agri-core";
 import {
   CreateExpenseBody,
   UpdateExpenseBody,
@@ -38,8 +39,8 @@ router.get("/expenses", requireDbUser, async (req, res): Promise<void> => {
         farmId !== undefined ? eq(expensesTable.farmId, farmId) : undefined,
         cropId !== undefined ? eq(expensesTable.cropId, cropId) : undefined,
         category !== undefined ? eq(expensesTable.category, category) : undefined,
-        from !== undefined ? gte(expensesTable.date, from) : undefined,
-        to !== undefined ? lte(expensesTable.date, to) : undefined,
+        from !== undefined ? gte(expensesTable.date, toDateString(from)) : undefined,
+        to !== undefined ? lte(expensesTable.date, toDateString(to)) : undefined,
       ),
     )
     .orderBy(expensesTable.date);
@@ -122,7 +123,10 @@ router.post("/expenses", requireDbUser, async (req, res): Promise<void> => {
     res.status(404).json({ error: "Farm not found" });
     return;
   }
-  const [expense] = await db.insert(expensesTable).values(parsed.data).returning();
+  const [expense] = await db
+    .insert(expensesTable)
+    .values({ ...parsed.data, date: toDateString(parsed.data.date) })
+    .returning();
   res.status(201).json(expense);
 });
 
@@ -146,7 +150,11 @@ router.put("/expenses/:id", requireDbUser, async (req, res): Promise<void> => {
     res.status(404).json({ error: "Expense not found" });
     return;
   }
-  const [updated] = await db.update(expensesTable).set(parsed.data).where(eq(expensesTable.id, params.data.id)).returning();
+  const [updated] = await db
+    .update(expensesTable)
+    .set({ ...parsed.data, date: toDateString(parsed.data.date) })
+    .where(eq(expensesTable.id, params.data.id))
+    .returning();
   res.json(updated);
 });
 

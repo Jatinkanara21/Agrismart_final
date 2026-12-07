@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, count, sum, and, gte } from "drizzle-orm";
+import { eq, count, sum, and, gte, desc } from "drizzle-orm";
 import { db, farmsTable, cropsTable, expensesTable, diseaseDetectionsTable } from "@workspace/db";
 import { requireDbUser } from "../lib/auth";
 
@@ -56,7 +56,7 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
       .from(diseaseDetectionsTable)
       .innerJoin(farmsTable, eq(diseaseDetectionsTable.farmId, farmsTable.id))
       .where(eq(farmsTable.userId, userId))
-      .orderBy(diseaseDetectionsTable.createdAt)
+      .orderBy(desc(diseaseDetectionsTable.createdAt))
       .limit(5),
 
     // Upcoming harvests (next 30 days)

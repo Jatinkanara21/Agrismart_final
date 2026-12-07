@@ -6,6 +6,7 @@ import {
   useDeleteCrop,
   useListExpenses,
   getListExpensesQueryKey,
+  getGetCropQueryKey,
 } from '@workspace/api-client-react';
 import { CropStatus } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -48,7 +49,7 @@ export default function CropDetail() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: crop, isLoading } = useGetCrop(cropId, { query: { enabled: !!cropId } });
+  const { data: crop, isLoading } = useGetCrop(cropId, { query: { enabled: !!cropId, queryKey: getGetCropQueryKey(cropId) } });
   const { data: expenses } = useListExpenses(
     { cropId },
     { query: { enabled: !!cropId, queryKey: getListExpensesQueryKey({ cropId }) } }
@@ -93,7 +94,7 @@ export default function CropDetail() {
           name: editData.name,
           variety: editData.variety || undefined,
           status: editData.status,
-          plantingDate: editData.plantingDate || undefined,
+          plantingDate: editData.plantingDate,
           harvestDate: editData.harvestDate || undefined,
           expectedYield: editData.expectedYield ? Number(editData.expectedYield) : undefined,
           actualYield: editData.actualYield ? Number(editData.actualYield) : undefined,
