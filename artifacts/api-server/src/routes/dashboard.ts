@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, count, sum, and, gte, desc } from "drizzle-orm";
+import { eq, count, sum, and, gte, lte, desc } from "drizzle-orm";
 import { db, farmsTable, cropsTable, expensesTable, diseaseDetectionsTable } from "@workspace/db";
 import { requireDbUser } from "../lib/auth";
 
@@ -35,19 +35,19 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
       .innerJoin(farmsTable, eq(cropsTable.farmId, farmsTable.id))
       .where(and(eq(farmsTable.userId, userId), eq(cropsTable.status, "growing"))),
 
-    // Total expenses this year
+    // Total expenses year-to-date
     db
       .select({ total: sum(expensesTable.amount) })
       .from(expensesTable)
       .innerJoin(farmsTable, eq(expensesTable.farmId, farmsTable.id))
-      .where(eq(farmsTable.userId, userId)),
+      .where(and(eq(farmsTable.userId, userId), gte(expensesTable.date, `${new Date().getFullYear()}-01-01`), lte(expensesTable.date, new Date().toISOString().slice(0, 10)))),
 
     // Expenses by category
     db
       .select({ category: expensesTable.category, total: sum(expensesTable.amount) })
       .from(expensesTable)
       .innerJoin(farmsTable, eq(expensesTable.farmId, farmsTable.id))
-      .where(eq(farmsTable.userId, userId))
+      .where(and(eq(farmsTable.userId, userId), gte(expensesTable.date, `${new Date().getFullYear()}-01-01`), lte(expensesTable.date, new Date().toISOString().slice(0, 10))))
       .groupBy(expensesTable.category),
 
     // Recent disease detections (last 5)
@@ -74,6 +74,7 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
           eq(farmsTable.userId, userId),
           eq(cropsTable.status, "growing"),
           gte(cropsTable.harvestDate, new Date().toISOString().slice(0, 10)),
+          lte(cropsTable.harvestDate, new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)),
         ),
       )
       .orderBy(cropsTable.harvestDate)
