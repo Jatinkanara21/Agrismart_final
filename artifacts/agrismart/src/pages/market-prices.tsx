@@ -59,8 +59,9 @@ type Forecast = {
   predictions: Array<{ days: number; price: number; low: number; high: number }>;
 };
 
-function formatMarketDate(value: string): string {
-  const [year, month, day] = value.split("-").map(Number);
+function formatMarketDate(value: string | Date): string {
+  const dateText = value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);
+  const [year, month, day] = dateText.split("-").map(Number);
   if (!year || !month || !day) return value;
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
@@ -228,7 +229,19 @@ function buildForecasts(history: HistoryRow[], search: string): Forecast[] {
 export default function MarketPrices() {
   const [searchTerm, setSearchTerm] = useState("");
   const [cropFilter, setCropFilter] = useState("");
-  const [history, setHistory] = useState<HistoryRow[]>([]);
+  const [history, setHistory] = useState<HistoryRow[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return [];
+      const parsed = JSON.parse(saved) as HistoryRow[];
+      return Array.isArray(parsed) ? parsed.filter((row) =>
+        row && typeof row.crop === "string" && typeof row.date === "string" &&
+        typeof row.price === "number" && Number.isFinite(row.price) && row.price > 0
+      ) : [];
+    } catch {
+      return [];
+    }
+  });
   const [importMessage, setImportMessage] = useState("");
   const [importError, setImportError] = useState("");
 
@@ -236,21 +249,6 @@ export default function MarketPrices() {
     const timeout = window.setTimeout(() => setCropFilter(searchTerm.trim()), 300);
     return () => window.clearTimeout(timeout);
   }, [searchTerm]);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as HistoryRow[];
-        if (Array.isArray(parsed)) setHistory(parsed.filter((row) =>
-          row && typeof row.crop === "string" && typeof row.date === "string" &&
-          typeof row.price === "number" && Number.isFinite(row.price) && row.price > 0
-        ));
-      }
-    } catch {
-      setImportError("Saved price history could not be read. Import the CSV again.");
-    }
-  }, []);
 
   useEffect(() => {
     try {
