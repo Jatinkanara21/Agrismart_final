@@ -5,8 +5,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+<<<<<<< HEAD
   },
   "dependencies": {
     "jpeg-js": "^0.4.4"
+=======
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
   }
 }

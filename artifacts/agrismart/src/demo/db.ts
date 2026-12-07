@@ -21,7 +21,11 @@ export type Table =
   | 'recommendations';
 
 export interface DemoDb {
+<<<<<<< HEAD
   version: 2;
+=======
+  version: 1;
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
   seq: Record<Table, number>;
   users: UserProfile[];
   farms: Farm[];
@@ -32,7 +36,11 @@ export interface DemoDb {
   sessionUserId: number | null;
 }
 
+<<<<<<< HEAD
 const STORAGE_KEY = 'agrismart-demo-db-v2';
+=======
+const STORAGE_KEY = 'agrismart-demo-db-v1';
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
 
 let cache: DemoDb | null = null;
 const listeners = new Set<() => void>();
@@ -42,7 +50,11 @@ function readStorage(): DemoDb | null {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DemoDb;
+<<<<<<< HEAD
     return parsed?.version === 2 ? parsed : null;
+=======
+    return parsed?.version === 1 ? parsed : null;
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
   } catch {
     return null;
   }
@@ -124,4 +136,7 @@ export function createUser(input: { name: string; email: string; state?: string 
 
 export const DEMO_FARMER_EMAIL = 'farmer@agrismart.demo';
 export const DEMO_ADMIN_EMAIL = 'admin@agrismart.demo';
+<<<<<<< HEAD
 export const OWNER_EMAIL = 'jatinkanara2006@gmail.com';
+=======
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a

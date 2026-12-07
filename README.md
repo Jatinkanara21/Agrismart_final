@@ -12,6 +12,7 @@ fertilizer recommendations, follow mandi prices and plan around the weather.
 | --- | --- |
 | Farms & crops | Multiple farms per user; crops with planting/harvest dates, status and yield |
 | Expenses | Seeds, fertilizer, pesticides, labour, irrigation; monthly/yearly summaries |
+<<<<<<< HEAD
 | Disease detection | Upload a leaf photo; colour analysis (green / yellow / brown / rust / white patches) gives a health screening. Rejects photos with no leaf. Keeps scan history |
 | Fertilizer | Rule-based advice from soil type, N, P, K and pH |
 | Market prices | Official mandi prices from data.gov.in / AGMARKNET |
@@ -19,6 +20,13 @@ fertilizer recommendations, follow mandi prices and plan around the weather.
 | Dashboard / Admin | Totals, alerts, upcoming harvests, **real net profit** (harvested yield × sale price − linked costs); admin user management |
 | Reports | Expense report as PDF |
 | Languages | English and Gujarati (navigation, landing page, dashboard) |
+=======
+| Disease detection | Upload a leaf photo, keep scan history (**placeholder logic**, see below) |
+| Fertilizer | Rule-based advice from soil type, N, P, K and pH |
+| Market prices | Official mandi prices from data.gov.in / AGMARKNET |
+| Weather | 7-day forecast from Open-Meteo with farming advice |
+| Dashboard / Admin | Totals, alerts, upcoming harvests; admin user management |
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
 
 ## Two ways to run it
 
@@ -39,7 +47,11 @@ Requirements: Node 22+, pnpm 10, PostgreSQL, a [Clerk](https://clerk.com) applic
 ```bash
 pnpm install
 cp .env.example .env            # fill in the values
+<<<<<<< HEAD
 pnpm --filter @workspace/db run push     # also run after updating: adds crops.sale_price_per_kg
+=======
+pnpm --filter @workspace/db run push
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
 pnpm --filter @workspace/api-server run dev            # API
 pnpm --filter @workspace/agrismart run dev             # frontend (separate terminal)
 ```
@@ -50,7 +62,10 @@ pnpm --filter @workspace/agrismart run dev             # frontend (separate term
 | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | API | Clerk auth |
 | `VITE_CLERK_PUBLISHABLE_KEY` | frontend | Clerk auth |
 | `DATA_GOV_IN_API_KEY` | API | Official mandi prices (optional) |
+<<<<<<< HEAD
 | `ADMIN_EMAILS` | API | Comma-separated emails that become admins on sign-in (verified Clerk email required) |
+=======
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
 | `PORT` | both | Server port |
 
 Never commit `.env` files.
@@ -76,6 +91,7 @@ After editing `lib/api-spec/openapi.yaml` run `pnpm --filter @workspace/api-spec
 2. Repository **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. The *Deploy demo to GitHub Pages* workflow runs on every push to `main`.
 
+<<<<<<< HEAD
 ## Demo accounts
 
 In the static demo, type an email on the sign-in page: `jatinkanara2006@gmail.com`
@@ -93,3 +109,12 @@ full app with `ADMIN_EMAILS`.
   data.gov.in key and a stored history; it is not implemented.
 - Gujarati covers navigation, the landing page and the dashboard; other pages are English.
 - The PDF report is in English and writes amounts as "Rs.".
+=======
+## Known limitations
+
+- Disease detection is a placeholder: it does not analyse the leaf. Replace
+  `analyzeImageForDisease` in `lib/agri-core` with a real model/service.
+- Dashboard "estimated profit" is a simplified placeholder (expenses × 2.5).
+- Gujarati language, PDF export and crop price prediction from the original
+  brief are not implemented.
+>>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
