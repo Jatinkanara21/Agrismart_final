@@ -436,8 +436,13 @@ route('GET', '/dashboard', ({ db, userId }) => {
   const farms = farmsOf(db, userId);
   const mine = new Set(farms.map((f) => f.id));
   const crops = db.crops.filter((c) => mine.has(c.farmId));
-  const expenses = db.expenses.filter((e) => mine.has(e.farmId));
+  const allExpenses = db.expenses.filter((e) => mine.has(e.farmId));
   const today = new Date().toISOString().slice(0, 10);
+  const yearStart = `${new Date().getUTCFullYear()}-01-01`;
+  const expenses = allExpenses.filter((e) => e.date >= yearStart && e.date <= today);
+  const harvestEndDate = new Date(`${today}T00:00:00.000Z`);
+  harvestEndDate.setUTCDate(harvestEndDate.getUTCDate() + 30);
+  const harvestEnd = harvestEndDate.toISOString().slice(0, 10);
 
   const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
   const categoryMap: Record<string, number> = {};
@@ -445,7 +450,7 @@ route('GET', '/dashboard', ({ db, userId }) => {
 
   const recent = db.detections.filter((d) => mine.has(d.farmId)).sort(newest).slice(0, 5);
   const upcomingHarvests = crops
-    .filter((c) => c.status === 'growing' && c.harvestDate && c.harvestDate >= today)
+    .filter((c) => c.status === 'growing' && c.harvestDate && c.harvestDate >= today && c.harvestDate <= harvestEnd)
     .sort((a, b) => (a.harvestDate ?? '').localeCompare(b.harvestDate ?? ''))
     .slice(0, 5)
     .map((c) => ({
@@ -460,13 +465,13 @@ route('GET', '/dashboard', ({ db, userId }) => {
     activeCrops: crops.filter((c) => c.status === 'growing').length,
     totalCrops: crops.length,
     totalExpenses,
-    ...profitOf(crops, expenses),
+    ...profitOf(crops, allExpenses),
     recentAlerts: recent
       .filter((d) => !d.isHealthy)
       .map((d) => ({
         id: d.id,
         type: 'disease' as const,
-        message: `${d.diseaseName} detected (${Math.round(d.confidence * 100)}% confidence)`,
+        message: `Leaf colour screening flagged ${d.diseaseName}; confirm with an agricultural expert.`,
         createdAt: d.createdAt,
       })),
     expenseByCategory: Object.entries(categoryMap).map(([category, total]) => ({ category, total })),

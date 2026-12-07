@@ -137,7 +137,7 @@ export default function DiseaseDetection() {
     }, 1500);
   };
 
-  const getConfidenceColor = (score: number) => {
+  const getScoreColor = (score: number) => {
     if (score >= 0.8) return 'bg-green-500';
     if (score >= 0.5) return 'bg-amber-500';
     return 'bg-red-500';
@@ -150,7 +150,7 @@ export default function DiseaseDetection() {
           <Leaf className="h-8 w-8 text-primary" />
           Disease Detection
         </h1>
-        <p className="text-muted-foreground mt-1">Upload a close-up leaf photo for a colour-based health screening.</p>
+        <p className="text-muted-foreground mt-1">Upload a close-up leaf photo for a colour-based screening. This is not a trained AI diagnosis; confirm suspected disease with an agricultural expert before treatment.</p>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
@@ -279,13 +279,13 @@ export default function DiseaseDetection() {
 
                       <div className="mb-4">
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-muted-foreground font-medium">Match Confidence</span>
+                          <span className="text-muted-foreground font-medium">Colour-pattern score (not diagnostic confidence)</span>
                           <span className="font-bold">{Math.round(detection.confidence * 100)}%</span>
                         </div>
                         <Progress 
                           value={detection.confidence * 100} 
                           className="h-1.5"
-                          indicatorClassName={getConfidenceColor(detection.confidence)}
+                          indicatorClassName={getScoreColor(detection.confidence)}
                         />
                       </div>
 
@@ -296,7 +296,7 @@ export default function DiseaseDetection() {
                             <span className="text-muted-foreground">{detection.symptoms}</span>
                           </div>
                           <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-md border border-amber-100 dark:border-amber-900/50">
-                            <span className="font-semibold text-amber-900 dark:text-amber-400 block mb-1">Recommended Treatment:</span>
+                            <span className="font-semibold text-amber-900 dark:text-amber-400 block mb-1">General care suggestion — verify before use:</span>
                             <span className="text-amber-800 dark:text-amber-300/80">{detection.treatment}</span>
                           </div>
                         </div>

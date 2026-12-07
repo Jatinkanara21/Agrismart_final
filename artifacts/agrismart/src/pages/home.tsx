@@ -3,6 +3,7 @@ import { Languages } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ArrowRight, Leaf, Sprout, ShieldCheck, BarChart3, CloudSun, Target, Beaker, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AgriBot } from "@/components/agri-bot";
 
 export default function Home() {
   const { t, toggle } = useT();
@@ -92,21 +93,21 @@ export default function Home() {
                 },
                 {
                   title: "Disease Detection",
-                  desc: "Upload photos of affected leaves to get an instant colour-based health screening and treatment advice.",
+                  desc: "Upload a leaf photo for a basic colour-pattern screening and general care suggestions. It is not a diagnosis.",
                   icon: ShieldCheck,
                   color: "text-red-600",
                   bg: "bg-red-600/10"
                 },
                 {
                   title: "Fertilizer Recommendations",
-                  desc: "Input your soil composition and get precise NPK dosage recommendations for optimal yields.",
+                  desc: "Enter soil readings to receive rule-based NPK guidance. Confirm dosage with a current soil test and local agricultural expert.",
                   icon: Beaker,
                   color: "text-green-600",
                   bg: "bg-green-600/10"
                 },
                 {
-                  title: "Live Market Prices",
-                  desc: "Make informed selling decisions with access to daily crop prices across local markets.",
+                  title: "Mandi Price Updates",
+                  desc: "Official mandi prices when the secure server feed is configured; unavailable in the public static demo.",
                   icon: TrendingUp,
                   color: "text-purple-600",
                   bg: "bg-purple-600/10"
@@ -151,6 +152,7 @@ export default function Home() {
       <footer className="py-8 text-center text-sm text-muted-foreground border-t bg-card">
         <p>© {new Date().getFullYear()} AgriSmart. All rights reserved.</p>
       </footer>
+      <AgriBot />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, count, sum, and, gte, desc } from "drizzle-orm";
+import { eq, count, sum, and, gte, lte, desc } from "drizzle-orm";
 import { db, farmsTable, cropsTable, expensesTable, diseaseDetectionsTable } from "@workspace/db";
 import { requireDbUser } from "../lib/auth";
 
@@ -7,6 +7,11 @@ const router: IRouter = Router();
 
 router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
   const userId = req.dbUserId!;
+  const today = new Date().toISOString().slice(0, 10);
+  const yearStart = `${new Date().getUTCFullYear()}-01-01`;
+  const harvestEndDate = new Date(`${today}T00:00:00.000Z`);
+  harvestEndDate.setUTCDate(harvestEndDate.getUTCDate() + 30);
+  const harvestEnd = harvestEndDate.toISOString().slice(0, 10);
 
   // Parallel fetch all dashboard data
   const [
@@ -40,14 +45,14 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
       .select({ total: sum(expensesTable.amount) })
       .from(expensesTable)
       .innerJoin(farmsTable, eq(expensesTable.farmId, farmsTable.id))
-      .where(eq(farmsTable.userId, userId)),
+      .where(and(eq(farmsTable.userId, userId), gte(expensesTable.date, yearStart), lte(expensesTable.date, today))),
 
     // Expenses by category
     db
       .select({ category: expensesTable.category, total: sum(expensesTable.amount) })
       .from(expensesTable)
       .innerJoin(farmsTable, eq(expensesTable.farmId, farmsTable.id))
-      .where(eq(farmsTable.userId, userId))
+      .where(and(eq(farmsTable.userId, userId), gte(expensesTable.date, yearStart), lte(expensesTable.date, today)))
       .groupBy(expensesTable.category),
 
     // Recent disease detections (last 5)
@@ -73,7 +78,8 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
         and(
           eq(farmsTable.userId, userId),
           eq(cropsTable.status, "growing"),
-          gte(cropsTable.harvestDate, new Date().toISOString().slice(0, 10)),
+          gte(cropsTable.harvestDate, today),
+          lte(cropsTable.harvestDate, harvestEnd),
         ),
       )
       .orderBy(cropsTable.harvestDate)
@@ -119,7 +125,7 @@ router.get("/dashboard", requireDbUser, async (req, res): Promise<void> => {
     .map((r) => ({
       id: r.detection.id,
       type: "disease" as const,
-      message: `${r.detection.diseaseName} detected (${Math.round(r.detection.confidence * 100)}% confidence)`,
+      message: `Leaf colour screening flagged ${r.detection.diseaseName}; confirm with an agricultural expert.`,
       createdAt: r.detection.createdAt,
     }));
 
