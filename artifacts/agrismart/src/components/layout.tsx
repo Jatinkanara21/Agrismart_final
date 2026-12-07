@@ -1,10 +1,7 @@
 import { Link, useLocation } from 'wouter';
 import { DemoBanner, useIdentity } from '@/auth/identity';
 import { useIsAdmin } from '@/hooks/use-is-admin';
-<<<<<<< HEAD
 import { useT, type TKey } from '@/lib/i18n';
-=======
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
 import { 
   Tractor, 
   Sprout, 
@@ -34,10 +31,7 @@ const navItems: Array<{ name: string; key: TKey; path: string; icon: typeof Acti
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-<<<<<<< HEAD
   const { t, toggle } = useT();
-=======
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
   const { signOut } = useIdentity();
   const [mobileOpen, setMobileOpen] = useState(false);
 

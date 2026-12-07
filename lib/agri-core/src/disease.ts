@@ -1,8 +1,5 @@
-<<<<<<< HEAD
 import jpeg from "jpeg-js";
 
-=======
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
 export const DISEASE_DB: Record<string, { symptoms: string; treatment: string }> = {
   "Leaf Blight": {
     symptoms: "Brown lesions on leaves, yellowing around lesion margins, premature leaf drop",
@@ -34,7 +31,6 @@ export interface DiseaseAnalysis {
   isHealthy: boolean;
 }
 
-<<<<<<< HEAD
 /** Thrown when the photo does not contain enough leaf to analyse. */
 export class LeafNotFoundError extends Error {
   constructor(message = "No leaf could be found in the photo. Take a close-up of a single leaf on a plain background in good light.") {
@@ -163,34 +159,10 @@ export function classifyLeaf(stats: LeafColourStats): DiseaseAnalysis {
     diseaseName,
     confidence: Math.round(confidence * 100) / 100,
     symptoms: info.symptoms + "." + note,
-=======
-/**
- * Placeholder, rule-based "detection". It derives a stable result from the
- * image data so the same photo always gives the same answer. It does NOT
- * look at the leaf — swap this for a real model (e.g. the FastAPI service
- * described in the project brief) before relying on it.
- */
-export function analyzeImageForDisease(base64Image: string): DiseaseAnalysis {
-  const hash = base64Image
-    .slice(-10)
-    .split("")
-    .reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  const diseases = Object.keys(DISEASE_DB);
-  const diseaseName = diseases[hash % diseases.length] ?? "Leaf Blight";
-  const isHealthy = diseaseName === "Healthy";
-  const confidence = isHealthy ? 0.92 : 0.65 + (hash % 30) / 100;
-  const info = DISEASE_DB[diseaseName] ?? DISEASE_DB["Leaf Blight"]!;
-
-  return {
-    diseaseName,
-    confidence: Math.min(confidence, 0.98),
-    symptoms: info.symptoms,
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
     treatment: info.treatment,
     isHealthy,
   };
 }
-<<<<<<< HEAD
 
 function decodeBase64(input: string): Uint8Array {
   const payload = input.startsWith("data:") ? input.slice(input.indexOf(",") + 1) : input;
@@ -214,5 +186,3 @@ export function analyzeImageForDisease(base64Image: string): DiseaseAnalysis {
   }
   return classifyLeaf(measureLeafColours(decoded.data, decoded.width, decoded.height));
 }
-=======
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a

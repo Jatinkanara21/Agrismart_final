@@ -174,10 +174,7 @@ route('POST', '/farms/:farmId/crops', (ctx) => {
     variety: parsed.data.variety ?? null,
     expectedYield: parsed.data.expectedYield ?? null,
     actualYield: parsed.data.actualYield ?? null,
-<<<<<<< HEAD
     salePricePerKg: parsed.data.salePricePerKg ?? null,
-=======
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
     notes: parsed.data.notes ?? null,
     plantingDate: toDateString(parsed.data.plantingDate),
     harvestDate: toOptionalDateString(parsed.data.harvestDate) ?? null,
@@ -199,10 +196,7 @@ route('PUT', '/crops/:id', (ctx) => {
   const crop = cropForUser(ctx, idParam(ctx));
   if (!crop) return fail(404, 'Crop not found');
   Object.assign(crop, parsed.data, {
-<<<<<<< HEAD
     salePricePerKg: parsed.data.salePricePerKg ?? null,
-=======
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
     plantingDate: toDateString(parsed.data.plantingDate),
     harvestDate: toOptionalDateString(parsed.data.harvestDate) ?? null,
   });
@@ -327,16 +321,12 @@ route('POST', '/disease-detections', (ctx) => {
   if (!parsed.success) return fail(400, parsed.error.message);
   const { farmId, cropId, imageBase64 } = parsed.data;
   if (!ownsFarm(ctx.db, ctx.userId, farmId)) return fail(404, 'Farm not found');
-<<<<<<< HEAD
   let analysis;
   try {
     analysis = analyzeImageForDisease(imageBase64);
   } catch (err) {
     return fail(422, err instanceof Error ? err.message : 'Disease analysis failed');
   }
-=======
-  const analysis = analyzeImageForDisease(imageBase64);
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
   const detection = {
     id: nextId(ctx.db, 'detections'),
     farmId,
@@ -432,7 +422,6 @@ route('GET', '/weather', async (ctx) => {
   }
 });
 
-<<<<<<< HEAD
 // Same rule as the real API (routes/dashboard.ts): harvested crops that have a
 // yield and a sale price count as revenue; their linked expenses are the cost.
 function profitOf(crops: DemoDb['crops'], expenses: DemoDb['expenses']) {
@@ -442,9 +431,6 @@ function profitOf(crops: DemoDb['crops'], expenses: DemoDb['expenses']) {
   const costs = expenses.filter((e) => e.cropId != null && ids.has(e.cropId)).reduce((sum, e) => sum + e.amount, 0);
   return { totalRevenue, estimatedProfit: totalRevenue - costs };
 }
-
-=======
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
 // Dashboard
 route('GET', '/dashboard', ({ db, userId }) => {
   const farms = farmsOf(db, userId);
@@ -474,12 +460,7 @@ route('GET', '/dashboard', ({ db, userId }) => {
     activeCrops: crops.filter((c) => c.status === 'growing').length,
     totalCrops: crops.length,
     totalExpenses,
-<<<<<<< HEAD
     ...profitOf(crops, expenses),
-=======
-    // Same simplified placeholder the real API uses (see routes/dashboard.ts).
-    estimatedProfit: totalExpenses * 2.5,
->>>>>>> 68a7b26b46b9521bb390ffa41d5516464e05377a
     recentAlerts: recent
       .filter((d) => !d.isHealthy)
       .map((d) => ({
