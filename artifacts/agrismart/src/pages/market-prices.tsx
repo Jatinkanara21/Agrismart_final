@@ -62,7 +62,7 @@ type Forecast = {
 function formatMarketDate(value: string | Date): string {
   const dateText = value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);
   const [year, month, day] = dateText.split("-").map(Number);
-  if (!year || !month || !day) return value;
+  if (!year || !month || !day) return dateText;
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
@@ -304,7 +304,7 @@ export default function MarketPrices() {
   }
 
   function downloadTemplate() {
-    const csv = "commodity,arrival_date,modal_price,state,district,market\nWheat,01/01/2026,2500,Gujarat,Ahmedabad,Ahmedabad\nWheat,08/01/2026,2530,Gujarat,Ahmedabad,Ahmedabad\nWheat,15/01/2026,2510,Gujarat,Ahmedabad,Ahmedabad\nWheat,22/01/2026,2580,Gujarat,Ahmedabad,Ahmedabad\nWheat,29/01/2026,2600,Gujarat,Ahmedabad,Ahmedabad\nWheat,05/02/2026,2620,Gujarat,Ahmedabad,Ahmedabad";
+    const csv = "commodity,arrival_date,modal_price,state,district,market\n";
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
