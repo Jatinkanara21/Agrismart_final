@@ -140,7 +140,7 @@ export default function Home() {
           <div className="container mx-auto max-w-3xl relative z-10">
             <h2 className="text-3xl md:text-5xl font-bold mb-6">Ready to transform your farm?</h2>
             <p className="text-lg text-primary-foreground/80 mb-10 max-w-xl mx-auto">
-              Join thousands of modern farmers making smarter, data-driven decisions every day.
+              Explore practical tools for farm records, weather awareness and soil-test-based guidance. Start with the demo and see how each feature works.
             </p>
             <Button size="lg" className="h-14 px-10 text-lg bg-white text-primary hover:bg-white/90 shadow-xl" asChild>
               <Link href="/sign-up">Create Free Account</Link>
