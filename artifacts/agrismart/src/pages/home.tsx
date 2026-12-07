@@ -93,7 +93,7 @@ export default function Home() {
                 },
                 {
                   title: "Disease Detection",
-                  desc: "Upload photos of affected leaves to get an instant colour-based health screening and treatment advice.",
+                  desc: "Upload a leaf photo for a basic colour-pattern screening and general care suggestions. It is not a diagnosis.",
                   icon: ShieldCheck,
                   color: "text-red-600",
                   bg: "bg-red-600/10"
