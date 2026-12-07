@@ -18,6 +18,7 @@ import {
   X
 } from 'lucide-react';
 import { useState } from 'react';
+import { AgriBot } from '@/components/agri-bot';
 
 const navItems: Array<{ name: string; key: TKey; path: string; icon: typeof Activity }> = [
   { name: 'Dashboard', key: 'nav.dashboard', path: '/dashboard', icon: Activity },
@@ -162,6 +163,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </main>
       </div>
+      <AgriBot />
     </div>
   );
 }
