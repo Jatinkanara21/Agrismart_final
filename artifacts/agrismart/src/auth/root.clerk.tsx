@@ -70,7 +70,11 @@ const clerkAppearance = {
 
 function SignInPage() {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[#fdfbf7] px-4">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-gradient-to-br from-[#f5f7ed] via-[#fdfbf7] to-[#e8f1e5] px-4 py-10">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1a6635] text-white shadow-sm"><span className="text-xl font-bold">A</span></div>
+        <div><p className="text-2xl font-bold tracking-tight text-[#1a3821]">AgriSmart</p><p className="text-xs text-[#526656]">Your farm. Your decisions.</p></div>
+      </div>
       <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
     </div>
   );
@@ -78,7 +82,11 @@ function SignInPage() {
 
 function SignUpPage() {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[#fdfbf7] px-4">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-gradient-to-br from-[#f5f7ed] via-[#fdfbf7] to-[#e8f1e5] px-4 py-10">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1a6635] text-white shadow-sm"><span className="text-xl font-bold">A</span></div>
+        <div><p className="text-2xl font-bold tracking-tight text-[#1a3821]">AgriSmart</p><p className="text-xs text-[#526656]">Your farm. Your decisions.</p></div>
+      </div>
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
     </div>
   );
