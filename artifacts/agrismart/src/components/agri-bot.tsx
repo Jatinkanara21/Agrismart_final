@@ -58,7 +58,7 @@ export function AgriBot() {
   return (
     <div className="fixed bottom-4 right-4 z-[100] flex flex-col items-end gap-3">
       {open && (
-        <section className="flex h-[min( min(70vh,560px),calc(100dvh-6rem))] w-[min( calc(100vw-2rem),380px)] flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl" aria-label="AgriBot chat">
+        <section className="flex h-[min(560px,70vh)] max-h-[calc(100dvh-6rem)] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl" aria-label="AgriBot chat">
           <header className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><Sprout className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
