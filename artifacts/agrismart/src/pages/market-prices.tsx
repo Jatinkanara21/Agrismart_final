@@ -353,6 +353,14 @@ export default function MarketPrices() {
               />
             </label>
             <Button type="button" variant="outline" onClick={downloadTemplate}>Download CSV template</Button>
+            <a
+              href="https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground"
+            >
+              Open official AGMARKNET CSV <ExternalLink className="h-4 w-4" />
+            </a>
             <Button type="button" variant="ghost" onClick={() => {
               if (window.confirm("Delete all imported mandi history saved in this browser?")) {
                 setHistory([]);
@@ -366,7 +374,7 @@ export default function MarketPrices() {
           {importMessage && <p className="text-sm text-emerald-700 dark:text-emerald-400" role="status">{importMessage}</p>}
           {importError && <p className="text-sm text-destructive" role="alert">{importError}</p>}
           <p className="text-xs text-muted-foreground">
-            {history.length.toLocaleString("en-IN")} historical records saved on this device. For useful forecasts, import at least 6 valid records across 3 or more dates for the same crop and mandi; more history improves reliability.
+            {history.length.toLocaleString("en-IN")} historical records saved on this device. The official download above is a current daily dataset, not a guaranteed full-year archive. For 2026 historical forecasting, import a retained CSV with dated Gujarat records. Use at least 6 valid records across 3 or more dates for the same crop and mandi; more history improves reliability.
           </p>
         </CardContent>
       </Card>
