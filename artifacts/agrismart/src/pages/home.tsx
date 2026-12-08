@@ -59,13 +59,18 @@ export default function Home() {
               {t('home.sub')}
             </p>
 
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
+            <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
               <Button size="lg" className="h-11 px-6 text-sm bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 sm:px-8 sm:text-base xl:h-14" asChild>
-                <Link href="/sign-up">
-                  {t('home.cta')} <ArrowRight className="ml-2 h-5 w-5" />
+                <Link href="/weather">
+                  Live Weather &amp; Farming Tools <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" className="h-11 px-6 text-sm border-border hover:bg-accent hover:text-accent-foreground sm:px-8 sm:text-base xl:h-14" asChild>
+                <Link href="/market-prices">
+                  Gujarat Mandi &amp; CSV Forecast
+                </Link>
+              </Button>
+              <Button size="lg" variant="ghost" className="h-11 px-6 text-sm sm:px-8 sm:text-base xl:h-14" asChild>
                 <Link href="/sign-in">
                   {t('home.cta2')}
                 </Link>
@@ -86,6 +91,7 @@ export default function Home() {
               {[
                 {
                   title: "Farm & Harvest Records",
+                  href: "/farms",
                   desc: "Manage plots, soils, sowing dates, and actual harvest profit across Gujarat and India.",
                   icon: Tractor,
                   color: "text-emerald-700",
@@ -93,6 +99,7 @@ export default function Home() {
                 },
                 {
                   title: "Crop & Yield Advisor",
+                  href: "/crop-recommendation",
                   desc: "Evaluate Kharif, Rabi & Zaid crops and estimate harvest yield ranges with transparent uncertainty.",
                   icon: Target,
                   color: "text-blue-600",
@@ -100,6 +107,7 @@ export default function Home() {
                 },
                 {
                   title: "Expense & PDF Reports",
+                  href: "/expenses",
                   desc: "Monitor costs for seeds, fertilizers, labor, and irrigation with category charts and PDF exports.",
                   icon: BarChart3,
                   color: "text-amber-600",
@@ -107,6 +115,7 @@ export default function Home() {
                 },
                 {
                   title: "Leaf Disease Detection",
+                  href: "/disease-detection",
                   desc: "Upload a leaf photo for verified external vision model analysis when configured on the backend.",
                   icon: ShieldCheck,
                   color: "text-red-600",
@@ -114,6 +123,7 @@ export default function Home() {
                 },
                 {
                   title: "Fertilizer Guidance",
+                  href: "/fertilizer",
                   desc: "Enter Soil Health Card NPK & pH values to receive rule-based nutrient and dosage guidance.",
                   icon: Beaker,
                   color: "text-green-600",
@@ -121,6 +131,7 @@ export default function Home() {
                 },
                 {
                   title: "Gujarat Mandi Prices",
+                  href: "/market-prices",
                   desc: "View official live AGMARKNET / data.gov.in prices and import verified CSV archives for 7/15/30-day forecasts.",
                   icon: TrendingUp,
                   color: "text-purple-600",
@@ -128,6 +139,7 @@ export default function Home() {
                 },
                 {
                   title: "Hyperlocal Weather",
+                  href: "/weather",
                   desc: "7-day Open-Meteo forecasts for Gujarat & India districts with spraying-window and rainfall alerts.",
                   icon: CloudSun,
                   color: "text-sky-600",
@@ -135,13 +147,14 @@ export default function Home() {
                 },
                 {
                   title: "Trilingual AgriBot",
-                  desc: "Friendly farmer help in English, हिंदी (Hindi), and ગુજરાતી (Gujarati) with safe offline fallback.",
+                  href: "/yield-prediction",
+                  desc: "Friendly farmer help in English, हिंदी (Hindi), and ગુજરાતી (Gujarati), plus yield estimation.",
                   icon: Sprout,
                   color: "text-emerald-600",
                   bg: "bg-emerald-600/10"
                 }
               ].map((feature, i) => (
-                <div key={i} className="p-6 rounded-2xl border bg-background hover-elevate transition-all duration-300">
+                <Link key={i} href={feature.href} className="block p-6 rounded-2xl border bg-background hover:border-primary/40 hover-elevate transition-all duration-300">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5 ${feature.bg} ${feature.color}`}>
                     <feature.icon className="w-6 h-6" />
                   </div>
@@ -149,7 +162,7 @@ export default function Home() {
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     {feature.desc}
                   </p>
-                </div>
+                </Link>
               ))}
             </div>
           </div>

@@ -9,6 +9,7 @@ import {
   type MandiHistoryRow,
 } from "@workspace/agri-core";
 import { customFetch } from "@workspace/api-client-react";
+import { useHasAuthBackend } from "@/lib/runtime-config";
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -133,6 +134,7 @@ function loadSavedCsvHistory(): MandiHistoryRow[] {
 }
 
 export default function MarketPrices() {
+  const hasAuthBackend = useHasAuthBackend();
   const [cropFilter, setCropFilter] = useState("");
   const [stateFilter, setStateFilter] = useState("Gujarat");
   const [districtFilter, setDistrictFilter] = useState("");
@@ -206,6 +208,7 @@ export default function MarketPrices() {
   } = useQuery({
     queryKey: ["official-market-prices", officialQueryParams],
     queryFn: () => customFetch<OfficialMarketFeed>(officialQueryParams),
+    enabled: hasAuthBackend,
     refetchInterval: 5 * 60 * 1000,
     retry: 1,
   });
@@ -379,7 +382,7 @@ export default function MarketPrices() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="official" className="space-y-6">
+      <Tabs defaultValue={hasAuthBackend ? "official" : "csv"} className="space-y-6">
         <TabsList className="grid w-full grid-cols-2 max-w-xl">
           <TabsTrigger value="official">Official Live AGMARKNET Feed</TabsTrigger>
           <TabsTrigger value="csv">Verified CSV History & Forecasts</TabsTrigger>
@@ -426,7 +429,17 @@ export default function MarketPrices() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {officialLoading ? (
+              {!hasAuthBackend ? (
+                <div className="flex items-start gap-3 rounded-lg border border-amber-300/70 bg-amber-50/70 p-4 text-amber-950" role="status">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+                  <div>
+                    <p className="font-semibold">Backend server required for live data.gov.in API</p>
+                    <p className="mt-1 text-sm">
+                      Because <code>DATA_GOV_IN_API_KEY</code> must stay private on the backend server, live AGMARKNET fetching activates once <code>VITE_API_BASE_URL</code> and Clerk auth are configured. You can import real AGMARKNET CSV files right now in the <strong>Verified CSV History &amp; Forecasts</strong> tab.
+                    </p>
+                  </div>
+                </div>
+              ) : officialLoading ? (
                 <div className="grid gap-4 md:grid-cols-2">
                   {[0, 1, 2, 3].map((item) => (
                     <Skeleton key={item} className="h-40 w-full rounded-lg" />

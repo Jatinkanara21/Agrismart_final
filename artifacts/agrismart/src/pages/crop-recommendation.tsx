@@ -3,11 +3,13 @@ import { useMutation } from "@tanstack/react-query";
 import {
   GUJARAT_DISTRICTS,
   INDIAN_STATES,
+  recommendCrops,
   type CropRecommendationResult,
   type CropSeason,
   type IrrigationAvailability,
 } from "@workspace/agri-core";
 import { customFetch } from "@workspace/api-client-react";
+import { useHasAuthBackend } from "@/lib/runtime-config";
 import {
   CheckCircle2,
   Compass,
@@ -31,6 +33,7 @@ const SOIL_TYPES = ["loamy", "clay", "sandy", "silty", "peaty", "chalky"];
 
 export default function CropRecommendation() {
   const { toast } = useToast();
+  const hasAuthBackend = useHasAuthBackend();
   const [state, setState] = useState("Gujarat");
   const [district, setDistrict] = useState("Rajkot");
   const [soilType, setSoilType] = useState("loamy");
@@ -44,23 +47,28 @@ export default function CropRecommendation() {
   const [rainfallMm, setRainfallMm] = useState("");
 
   const mutation = useMutation({
-    mutationFn: () =>
-      customFetch<CropRecommendationResult>("/api/crop-recommendations", {
+    mutationFn: async () => {
+      const input = {
+        state,
+        district: district.trim() || undefined,
+        soilType,
+        season,
+        irrigation,
+        ph: ph ? Number(ph) : undefined,
+        nitrogen: nitrogen ? Number(nitrogen) : undefined,
+        phosphorus: phosphorus ? Number(phosphorus) : undefined,
+        potassium: potassium ? Number(potassium) : undefined,
+        temperatureC: temperatureC ? Number(temperatureC) : undefined,
+        rainfallMm: rainfallMm ? Number(rainfallMm) : undefined,
+      };
+      if (!hasAuthBackend) {
+        return recommendCrops(input);
+      }
+      return customFetch<CropRecommendationResult>("/api/crop-recommendations", {
         method: "POST",
-        body: JSON.stringify({
-          state,
-          district: district.trim() || undefined,
-          soilType,
-          season,
-          irrigation,
-          ph: ph ? Number(ph) : undefined,
-          nitrogen: nitrogen ? Number(nitrogen) : undefined,
-          phosphorus: phosphorus ? Number(phosphorus) : undefined,
-          potassium: potassium ? Number(potassium) : undefined,
-          temperatureC: temperatureC ? Number(temperatureC) : undefined,
-          rainfallMm: rainfallMm ? Number(rainfallMm) : undefined,
-        }),
-      }),
+        body: JSON.stringify(input),
+      });
+    },
     onError: (err) => {
       toast({
         title: "Could not compute crop recommendations",

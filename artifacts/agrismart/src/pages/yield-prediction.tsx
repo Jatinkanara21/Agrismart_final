@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { type IrrigationAvailability, type YieldPredictionResult } from "@workspace/agri-core";
-import { customFetch, useListFarms } from "@workspace/api-client-react";
+import { predictCropYield, type IrrigationAvailability, type YieldPredictionResult } from "@workspace/agri-core";
+import { customFetch, getListFarmsQueryKey, useListFarms } from "@workspace/api-client-react";
+import { useHasAuthBackend } from "@/lib/runtime-config";
 import {
   AlertTriangle,
   BarChart3,
@@ -38,7 +39,10 @@ const SOIL_TYPES = ["loamy", "clay", "sandy", "silty", "peaty", "chalky"];
 
 export default function YieldPrediction() {
   const { toast } = useToast();
-  const { data: farms } = useListFarms();
+  const hasAuthBackend = useHasAuthBackend();
+  const { data: farms } = useListFarms({
+    query: { enabled: hasAuthBackend, queryKey: getListFarmsQueryKey() },
+  });
 
   const [cropName, setCropName] = useState("Groundnut");
   const [areaAcres, setAreaAcres] = useState("5");
@@ -50,20 +54,25 @@ export default function YieldPrediction() {
   const [expectedPrice, setExpectedPrice] = useState("6300");
 
   const mutation = useMutation({
-    mutationFn: () =>
-      customFetch<YieldPredictionResult>("/api/yield-predictions", {
+    mutationFn: async () => {
+      const input = {
+        cropName,
+        areaAcres: Number(areaAcres),
+        soilType,
+        irrigation,
+        nutrientLevel,
+        weatherOutlook,
+        seedPractice,
+        expectedPricePerQuintal: expectedPrice ? Number(expectedPrice) : undefined,
+      };
+      if (!hasAuthBackend) {
+        return predictCropYield(input);
+      }
+      return customFetch<YieldPredictionResult>("/api/yield-predictions", {
         method: "POST",
-        body: JSON.stringify({
-          cropName,
-          areaAcres: Number(areaAcres),
-          soilType,
-          irrigation,
-          nutrientLevel,
-          weatherOutlook,
-          seedPractice,
-          expectedPricePerQuintal: expectedPrice ? Number(expectedPrice) : undefined,
-        }),
-      }),
+        body: JSON.stringify(input),
+      });
+    },
     onError: (err) => {
       toast({
         title: "Could not calculate yield estimate",

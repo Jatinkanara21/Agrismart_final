@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { customFetch, useGetWeather } from '@workspace/api-client-react';
-import { INDIA_LOCATION_PRESETS } from '@workspace/agri-core';
+import { useQuery } from '@tanstack/react-query';
+import { customFetch } from '@workspace/api-client-react';
+import {
+  buildWeatherForecast,
+  INDIA_LOCATION_PRESETS,
+  openMeteoGeocodeUrl,
+  openMeteoUrl,
+  type OpenMeteoResponse,
+} from '@workspace/agri-core';
+import { useHasAuthBackend } from '@/lib/runtime-config';
 import { format } from 'date-fns';
 import {
   CloudSun,
@@ -80,13 +88,25 @@ export default function Weather() {
   const [searchResults, setSearchResults] = useState<GeocodeMatch[]>([]);
   const [searching, setSearching] = useState(false);
 
-  const { data: rawWeather, isLoading, isError, refetch, isFetching } = useGetWeather({
-    latitude: coords.lat,
-    longitude: coords.lng,
-    location: coords.label,
-  });
+  const hasAuthBackend = useHasAuthBackend();
 
-  const weather = rawWeather as ExtendedWeather | undefined;
+  const { data: weather, isLoading, isError, refetch, isFetching } = useQuery<ExtendedWeather>({
+    queryKey: ['weather', hasAuthBackend, coords.lat, coords.lng, coords.label],
+    queryFn: async () => {
+      if (hasAuthBackend) {
+        return customFetch<ExtendedWeather>(
+          `/api/weather?latitude=${coords.lat}&longitude=${coords.lng}&location=${encodeURIComponent(coords.label)}`,
+        );
+      }
+      const res = await fetch(openMeteoUrl(coords.lat, coords.lng), {
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
+      const payload = (await res.json()) as OpenMeteoResponse;
+      return buildWeatherForecast(payload, coords.lat, coords.lng, coords.label);
+    },
+    retry: 1,
+  });
 
   const getLocation = () => {
     setIsLocating(true);
@@ -125,11 +145,30 @@ export default function Weather() {
     if (searchQuery.trim().length < 2) return;
     setSearching(true);
     try {
-      const data = await customFetch<{ results: GeocodeMatch[] }>(
-        `/api/weather/geocode?q=${encodeURIComponent(searchQuery.trim())}`,
-      );
-      setSearchResults(data.results ?? []);
-      if (!data.results?.length) {
+      let results: GeocodeMatch[] = [];
+      if (hasAuthBackend) {
+        const data = await customFetch<{ results: GeocodeMatch[] }>(
+          `/api/weather/geocode?q=${encodeURIComponent(searchQuery.trim())}`,
+        );
+        results = data.results ?? [];
+      } else {
+        const res = await fetch(openMeteoGeocodeUrl(searchQuery.trim()), {
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as {
+          results?: Array<{ name: string; admin1?: string; admin2?: string; latitude: number; longitude: number }>;
+        };
+        results = (data.results ?? []).map((item) => ({
+          name: item.name,
+          district: item.admin2 ?? item.name,
+          state: item.admin1 ?? 'India',
+          lat: item.latitude,
+          lon: item.longitude,
+        }));
+      }
+      setSearchResults(results);
+      if (!results.length) {
         toast({ title: 'No matching Indian towns found' });
       }
     } catch {

@@ -5,14 +5,15 @@ import { shadcn } from '@clerk/themes';
 import { Link, useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { setAuthTokenGetter, setBaseUrl } from '@workspace/api-client-react';
-import { ArrowLeft, ShieldAlert, Sprout } from 'lucide-react';
+import { ArrowLeft, CloudSun, ShieldAlert, Sprout } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { Layout } from '@/components/layout';
+import { Layout, PublicToolLayout } from '@/components/layout';
 import Home from '@/pages/home';
 import { AppRoutes } from '@/auth/routes';
 import { useIdentity } from '@/auth/identity';
+import { RuntimeConfigProvider } from '@/lib/runtime-config';
 
 const explicitPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() || "";
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL?.trim() || undefined;
@@ -44,17 +45,18 @@ function MissingClerkConfigScreen() {
           <div>
             <h1 className="text-xl font-bold text-[#1a3821]">Authentication Setup Required</h1>
             <p className="text-sm text-[#526656]">
-              AgriSmart requires live Clerk keys and a connected backend server for real farmer &amp; admin accounts.
+              Farmer accounts, saved farms, and admin controls require Clerk + the backend API server.
             </p>
           </div>
         </div>
         <div className="rounded-lg bg-muted/50 p-4 text-sm space-y-2 text-[#1a3821]">
-          <p className="font-medium">Configure these settings to enable Sign In &amp; Sign Up:</p>
+          <p className="font-medium">To enable live Sign In &amp; Sign Up:</p>
           <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm">
             <li>
-              Deploy <code>artifacts/api-server</code> with <code>DATABASE_URL</code>,{" "}
-              <code>CLERK_PUBLISHABLE_KEY</code>, <code>CLERK_SECRET_KEY</code>,{" "}
-              <code>ADMIN_EMAILS</code>, and <code>DATA_GOV_IN_API_KEY</code>.
+              Deploy <code>artifacts/api-server</code> (via <code>render.yaml</code>) with{" "}
+              <code>DATABASE_URL</code>, <code>CLERK_PUBLISHABLE_KEY</code>,{" "}
+              <code>CLERK_SECRET_KEY</code>, <code>ADMIN_EMAILS</code>, and{" "}
+              <code>DATA_GOV_IN_API_KEY</code>.
             </li>
             <li>
               In GitHub <strong>Settings → Secrets and variables → Actions → Variables</strong>, add{" "}
@@ -67,7 +69,13 @@ function MissingClerkConfigScreen() {
             </li>
           </ol>
         </div>
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-between gap-2">
+          <Button variant="default" asChild>
+            <Link href="/weather">
+              <CloudSun className="mr-2 h-4 w-4" />
+              Open Live Weather &amp; Tools
+            </Link>
+          </Button>
           <Button variant="outline" asChild>
             <Link href="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
@@ -205,6 +213,33 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   );
 }
 
+function ClerkPublicToolRoute({ component: Component }: { component: React.ComponentType }) {
+  const { isLoaded } = useIdentity();
+  if (!isLoaded) return <AuthLoadingScreen />;
+  return (
+    <>
+      <Show when="signed-in">
+        <Layout>
+          <Component />
+        </Layout>
+      </Show>
+      <Show when="signed-out">
+        <PublicToolLayout>
+          <Component />
+        </PublicToolLayout>
+      </Show>
+    </>
+  );
+}
+
+function StandalonePublicToolRoute({ component: Component }: { component: React.ComponentType }) {
+  return (
+    <PublicToolLayout>
+      <Component />
+    </PublicToolLayout>
+  );
+}
+
 function ClerkApiTokenBridge() {
   const { getToken } = useAuth();
   const { addListener } = useClerk();
@@ -242,59 +277,65 @@ function ClerkProviderWithRoutes() {
 
   if (!clerkPubKey) {
     return (
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <AppRoutes
-            Home={Home}
-            SignIn={MissingClerkConfigScreen}
-            SignUp={MissingClerkConfigScreen}
-            Protected={MissingClerkConfigScreen}
-          />
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
-    );
-  }
-
-  return (
-    <ClerkErrorBoundary>
-      <ClerkProvider
-        publishableKey={clerkPubKey}
-        proxyUrl={clerkProxyUrl}
-        appearance={clerkAppearance}
-        signInUrl={`${basePath}/sign-in`}
-        signUpUrl={`${basePath}/sign-up`}
-        localization={{
-          signIn: {
-            start: {
-              title: "Welcome to AgriSmart",
-              subtitle: "Sign in to access your farm dashboard",
-            },
-          },
-          signUp: {
-            start: {
-              title: "Join AgriSmart",
-              subtitle: "Create a farmer account to manage your farms",
-            },
-          },
-        }}
-        routerPush={(to) => setLocation(stripBase(to))}
-        routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-      >
+      <RuntimeConfigProvider value={{ hasAuthBackend: false }}>
         <QueryClientProvider client={queryClient}>
-          <ClerkApiTokenBridge />
           <TooltipProvider>
             <AppRoutes
-              Home={HomeRedirect}
-              SignIn={SignInPage}
-              SignUp={SignUpPage}
-              Protected={ProtectedRoute}
+              Home={Home}
+              SignIn={MissingClerkConfigScreen}
+              SignUp={MissingClerkConfigScreen}
+              Protected={MissingClerkConfigScreen}
+              PublicTool={StandalonePublicToolRoute}
             />
             <Toaster />
           </TooltipProvider>
         </QueryClientProvider>
-      </ClerkProvider>
-    </ClerkErrorBoundary>
+      </RuntimeConfigProvider>
+    );
+  }
+
+  return (
+    <RuntimeConfigProvider value={{ hasAuthBackend: true }}>
+      <ClerkErrorBoundary>
+        <ClerkProvider
+          publishableKey={clerkPubKey}
+          proxyUrl={clerkProxyUrl}
+          appearance={clerkAppearance}
+          signInUrl={`${basePath}/sign-in`}
+          signUpUrl={`${basePath}/sign-up`}
+          localization={{
+            signIn: {
+              start: {
+                title: "Welcome to AgriSmart",
+                subtitle: "Sign in to access your farm dashboard",
+              },
+            },
+            signUp: {
+              start: {
+                title: "Join AgriSmart",
+                subtitle: "Create a farmer account to manage your farms",
+              },
+            },
+          }}
+          routerPush={(to) => setLocation(stripBase(to))}
+          routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+        >
+          <QueryClientProvider client={queryClient}>
+            <ClerkApiTokenBridge />
+            <TooltipProvider>
+              <AppRoutes
+                Home={HomeRedirect}
+                SignIn={SignInPage}
+                SignUp={SignUpPage}
+                Protected={ProtectedRoute}
+                PublicTool={ClerkPublicToolRoute}
+              />
+              <Toaster />
+            </TooltipProvider>
+          </QueryClientProvider>
+        </ClerkProvider>
+      </ClerkErrorBoundary>
+    </RuntimeConfigProvider>
   );
 }
 

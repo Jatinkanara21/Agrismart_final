@@ -23,10 +23,12 @@ export interface RouteSlots {
   SignUp: ComponentType;
   /** Wraps a page so that only signed-in users can see it. */
   Protected: ComponentType<{ component: ComponentType }>;
+  /** Wraps stateless/public real-data tools (uses Layout when signed in, PublicToolLayout otherwise). */
+  PublicTool: ComponentType<{ component: ComponentType }>;
 }
 
 /** Application route table protected by Clerk authentication. */
-export function AppRoutes({ Home, SignIn, SignUp, Protected }: RouteSlots) {
+export function AppRoutes({ Home, SignIn, SignUp, Protected, PublicTool }: RouteSlots) {
   return (
     <Switch>
       <Route path="/" component={Home} />
@@ -37,15 +39,16 @@ export function AppRoutes({ Home, SignIn, SignUp, Protected }: RouteSlots) {
       <Route path="/farms"><Protected component={Farms} /></Route>
       <Route path="/farms/:id"><Protected component={FarmDetail} /></Route>
       <Route path="/crops/:id"><Protected component={CropDetail} /></Route>
-      <Route path="/crop-recommendation"><Protected component={CropRecommendation} /></Route>
-      <Route path="/yield-prediction"><Protected component={YieldPrediction} /></Route>
       <Route path="/expenses"><Protected component={Expenses} /></Route>
       <Route path="/disease-detection"><Protected component={DiseaseDetection} /></Route>
-      <Route path="/fertilizer"><Protected component={Fertilizer} /></Route>
-      <Route path="/market-prices"><Protected component={MarketPrices} /></Route>
-      <Route path="/weather"><Protected component={Weather} /></Route>
       <Route path="/admin"><Protected component={Admin} /></Route>
       <Route path="/settings"><Protected component={Settings} /></Route>
+
+      <Route path="/crop-recommendation"><PublicTool component={CropRecommendation} /></Route>
+      <Route path="/yield-prediction"><PublicTool component={YieldPrediction} /></Route>
+      <Route path="/fertilizer"><PublicTool component={Fertilizer} /></Route>
+      <Route path="/market-prices"><PublicTool component={MarketPrices} /></Route>
+      <Route path="/weather"><PublicTool component={Weather} /></Route>
 
       <Route component={NotFound} />
     </Switch>
