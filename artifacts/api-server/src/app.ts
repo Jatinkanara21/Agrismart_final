@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
@@ -52,6 +54,15 @@ app.use(
 );
 
 app.use("/api", router);
+
+// Serve built frontend static assets when running unified production server
+const publicDir = path.resolve(process.cwd(), "artifacts/agrismart/dist/public");
+if (process.env.NODE_ENV === "production" && fs.existsSync(publicDir)) {
+  app.use(express.static(publicDir));
+  app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
+    res.sendFile(path.join(publicDir, "index.html"));
+  });
+}
 
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   const message = err instanceof Error ? err.message : "Internal server error";

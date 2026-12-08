@@ -5,15 +5,6 @@ import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-/**
- * Build-time settings (all optional):
- *   PORT                 dev/preview server port            (default 5173)
- *   BASE_PATH            public base path of the site       (default "/")
- *                        e.g. "/Agrismart_final/" for GitHub Pages
- *   VITE_DEMO_MODE=true  build the static, backend-free demo (used for
- *                        GitHub Pages). Swaps Clerk + the Express API for a
- *                        browser-only sign-in and localStorage data store.
- */
 const port = Number(process.env.PORT ?? 5173);
 
 if (Number.isNaN(port) || port <= 0) {
@@ -23,7 +14,6 @@ if (Number.isNaN(port) || port <= 0) {
 const rawBase = process.env.BASE_PATH ?? '/';
 const basePath = `/${rawBase.replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
 
-const isDemo = process.env.VITE_DEMO_MODE === 'true';
 const src = path.resolve(import.meta.dirname, 'src');
 
 export default defineConfig({
@@ -48,22 +38,13 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
-      // Auth implementation is chosen at build time. Only one of the two is
-      // ever bundled, so the demo build contains no Clerk code and the
-      // production build contains no demo data.
       {
         find: '@/auth/identity',
-        replacement: path.resolve(
-          src,
-          isDemo ? 'auth/identity.demo.tsx' : 'auth/identity.clerk.tsx',
-        ),
+        replacement: path.resolve(src, 'auth/identity.clerk.tsx'),
       },
       {
         find: '@/auth/root',
-        replacement: path.resolve(
-          src,
-          isDemo ? 'auth/root.demo.tsx' : 'auth/root.clerk.tsx',
-        ),
+        replacement: path.resolve(src, 'auth/root.clerk.tsx'),
       },
       { find: '@/', replacement: `${src}/` },
       {

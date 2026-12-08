@@ -11,7 +11,7 @@ import {
   useListFarms,
   useListFertilizerRecommendations,
 } from '@workspace/api-client-react';
-import { compareMandiMarkets, generateDemoMandiHistory, INDIA_LOCATION_PRESETS } from '@workspace/agri-core';
+import { INDIA_LOCATION_PRESETS } from '@workspace/agri-core';
 import {
   Tractor,
   Sprout,
@@ -48,6 +48,18 @@ interface AdvisoryItem {
   createdAt: string;
 }
 
+interface OfficialMarketSnapshotFeed {
+  status: 'available' | 'unavailable';
+  message: string;
+  records: Array<{
+    id: string;
+    cropName: string;
+    market: string;
+    currentPrice: number;
+    marketDate: string;
+  }>;
+}
+
 export default function Dashboard() {
   const { t } = useT();
   const { toast } = useToast();
@@ -66,7 +78,7 @@ export default function Dashboard() {
     );
   }, [me?.state]);
 
-  const { data: weather } = useGetWeather({
+  const { data: weather, isError: weatherError } = useGetWeather({
     latitude: weatherLocation.lat,
     longitude: weatherLocation.lon,
     location: `${weatherLocation.name}, ${weatherLocation.state}`,
@@ -77,10 +89,12 @@ export default function Dashboard() {
     queryFn: () => customFetch<AdvisoryItem[]>('/api/advisories'),
   });
 
-  const gujaratMandiSnapshot = useMemo(() => {
-    const demo = generateDemoMandiHistory(new Date());
-    return compareMandiMarkets(demo, { state: 'Gujarat' }).slice(0, 4);
-  }, []);
+  const { data: mandiFeed } = useQuery({
+    queryKey: ['dashboard-gujarat-mandi'],
+    queryFn: () =>
+      customFetch<OfficialMarketSnapshotFeed>('/api/market-prices?state=Gujarat'),
+    retry: 1,
+  });
 
   if (isLoading) {
     return (
@@ -222,13 +236,13 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Weather Snapshot + Quick Decision Tools + Saved Reports */}
+      {/* Weather Snapshot + Official Mandi Snapshot + Reports */}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2">
-                <CloudSun className="h-5 w-5 text-sky-600" /> Weather & Alerts
+                <CloudSun className="h-5 w-5 text-sky-600" /> Live Weather
               </CardTitle>
               <Link href="/weather" className="text-xs font-medium text-primary hover:underline flex items-center gap-1">
                 Full 7-day <ArrowRight className="h-3 w-3" />
@@ -237,7 +251,11 @@ export default function Dashboard() {
             <CardDescription>{weather?.location ?? weatherLocation.name}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {weather ? (
+            {weatherError ? (
+              <p className="text-xs text-muted-foreground py-3">
+                Live Open-Meteo weather is temporarily unreachable. Open Weather to retry.
+              </p>
+            ) : weather ? (
               <>
                 <div className="flex items-baseline justify-between">
                   <span className="text-3xl font-bold">{Math.round(weather.current.temperature)}°C</span>
@@ -262,24 +280,28 @@ export default function Dashboard() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-primary" /> Gujarat Mandi Snapshot
+                <TrendingUp className="h-5 w-5 text-primary" /> Live Gujarat Mandi Prices
               </CardTitle>
-              <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-900 text-[10px]">
-                DEMO / SIMULATED
-              </Badge>
+              <Badge variant="secondary" className="text-[10px]">AGMARKNET</Badge>
             </div>
-            <CardDescription>Sample APMC rates — open Market Prices for forecasts & live feed.</CardDescription>
+            <CardDescription>Official data.gov.in / AGMARKNET feed</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            {gujaratMandiSnapshot.map((row, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs py-1 border-b last:border-b-0">
-                <div>
-                  <span className="font-semibold">{row.crop}</span>{' '}
-                  <span className="text-muted-foreground">({row.market})</span>
+            {mandiFeed?.status === 'available' && mandiFeed.records.length > 0 ? (
+              mandiFeed.records.slice(0, 4).map((row) => (
+                <div key={row.id} className="flex items-center justify-between text-xs py-1 border-b last:border-b-0">
+                  <div>
+                    <span className="font-semibold">{row.cropName}</span>{' '}
+                    <span className="text-muted-foreground">({row.market})</span>
+                  </div>
+                  <span className="font-semibold">₹{row.currentPrice.toLocaleString('en-IN')}/q</span>
                 </div>
-                <span className="font-semibold">₹{row.latestModalPrice.toLocaleString('en-IN')}/q</span>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p className="text-xs text-muted-foreground py-3">
+                {mandiFeed?.message ?? 'Live official prices require DATA_GOV_IN_API_KEY on the backend server.'}
+              </p>
+            )}
             <Button variant="outline" size="sm" className="w-full mt-2" asChild>
               <Link href="/market-prices">Open Mandi Analysis</Link>
             </Button>
@@ -404,7 +426,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Recommendations & Advisories + Disease Alerts */}
+      {/* Recommendations & Advisories */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -459,12 +481,12 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Recent Screening Alerts */}
+      {/* Recent Disease Alerts */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber-500" />
-            Recent Leaf Screening Alerts
+            Recent Disease Alerts
           </CardTitle>
         </CardHeader>
         <CardContent>

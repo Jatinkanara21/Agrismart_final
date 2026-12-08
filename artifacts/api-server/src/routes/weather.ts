@@ -4,7 +4,6 @@ import { GetWeatherQueryParams, z } from "@workspace/api-zod";
 import { logger } from "../lib/logger";
 import { recordServiceError } from "../lib/telemetry";
 import {
-  buildFallbackWeatherForecast,
   buildWeatherForecast,
   openMeteoGeocodeUrl,
   openMeteoUrl,
@@ -85,14 +84,9 @@ router.get("/weather", requireDbUser, async (req, res): Promise<void> => {
       statusCode: 502,
       message: err instanceof Error ? err.message : "Could not fetch Open-Meteo data",
     });
-    res.json(
-      buildFallbackWeatherForecast(
-        latitude,
-        longitude,
-        location,
-        "Live Open-Meteo API is currently unreachable. Showing clearly marked demo fallback weather.",
-      ),
-    );
+    res.status(502).json({
+      error: "Live Open-Meteo weather data is currently unavailable. No synthetic fallback weather is generated.",
+    });
   }
 });
 

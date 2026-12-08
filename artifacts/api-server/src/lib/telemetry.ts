@@ -35,8 +35,8 @@ const advisories: PlatformAdvisory[] = [
   },
   {
     id: 2,
-    title: "Mandi Price & Forecast Transparency Notice",
-    message: "Official AGMARKNET daily rates require DATA_GOV_IN_API_KEY on the backend server. Demo APMC records are clearly marked DEMO / SIMULATED.",
+    title: "Official Mandi Feed Requirement",
+    message: "Live government AGMARKNET rates require DATA_GOV_IN_API_KEY on the backend server. Historical multi-month forecasts can be computed from verified AGMARKNET CSV imports.",
     region: "All India",
     severity: "info",
     createdAt: new Date().toISOString(),

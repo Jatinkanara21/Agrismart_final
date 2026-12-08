@@ -5,7 +5,7 @@
   "scripts": {
     "preinstall": "node -e \"const fs=require('fs'); for(const f of ['package-lock.json','yarn.lock']) if(fs.existsSync(f)) fs.unlinkSync(f); const ua=process.env.npm_config_user_agent||''; if(ua && !ua.startsWith('pnpm/')){ console.error('Use pnpm instead'); process.exit(1); }\"",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
-    "test": "pnpm --filter @workspace/scripts exec tsx --test ../tests/agri-core.test.ts ../tests/api-server.test.ts ../tests/demo-api.test.ts",
+    "test": "pnpm --filter @workspace/scripts exec tsx --test ../tests/agri-core.test.ts ../tests/api-server.test.ts",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
   },

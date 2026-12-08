@@ -30,8 +30,6 @@ interface ExtendedWeather {
   location: string;
   source?: string;
   retrievedAt?: string;
-  isFallback?: boolean;
-  fallbackReason?: string;
   current: {
     temperature: number;
     humidity: number;
@@ -82,7 +80,7 @@ export default function Weather() {
   const [searchResults, setSearchResults] = useState<GeocodeMatch[]>([]);
   const [searching, setSearching] = useState(false);
 
-  const { data: rawWeather, isLoading, refetch, isFetching } = useGetWeather({
+  const { data: rawWeather, isLoading, isError, refetch, isFetching } = useGetWeather({
     latitude: coords.lat,
     longitude: coords.lng,
     location: coords.label,
@@ -234,13 +232,13 @@ export default function Weather() {
         </div>
       )}
 
-      {weather?.isFallback && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" role="status">
+      {isError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-950" role="alert">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red-700 mt-0.5" />
             <div>
-              <p className="font-semibold">DEMO / FALLBACK WEATHER DISPLAYED</p>
-              <p className="text-xs mt-0.5">{weather.fallbackReason ?? 'Live weather feed unavailable; showing fallback sample data.'}</p>
+              <p className="font-semibold">Live Open-Meteo weather unavailable</p>
+              <p className="text-xs mt-0.5">Could not reach Open-Meteo. No synthetic fallback weather is shown.</p>
             </div>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching}>
@@ -257,7 +255,7 @@ export default function Weather() {
         </div>
       ) : !weather ? (
         <Card className="py-12 flex items-center justify-center text-muted-foreground">
-          Unable to load weather data.
+          Live weather data could not be loaded.
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
@@ -269,9 +267,7 @@ export default function Weather() {
                   <h3 className="font-medium text-sky-100 flex items-center">
                     <MapPin className="h-4 w-4 mr-1" /> {weather.location}
                   </h3>
-                  <p className="text-xs text-sky-200 mt-1">
-                    {weather.isFallback ? 'Fallback Sample' : 'Live Conditions'}
-                  </p>
+                  <p className="text-xs text-sky-200 mt-1">Live Conditions</p>
                 </div>
                 <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
                   {getWeatherIcon(weather.current.weatherCode, 'h-10 w-10 text-white')}
@@ -382,7 +378,7 @@ export default function Weather() {
               <CardTitle>7-Day Forecast</CardTitle>
               <span className="text-xs text-muted-foreground flex items-center gap-1">
                 <Clock3 className="h-3.5 w-3.5" />
-                {weather.isFallback ? 'Fallback Sample Data' : 'Open-Meteo Forecast'}
+                Open-Meteo Forecast
               </span>
             </CardHeader>
             <CardContent>

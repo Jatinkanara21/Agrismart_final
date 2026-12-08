@@ -162,17 +162,17 @@ export default function DiseaseDetection() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
           <Leaf className="h-8 w-8 text-primary" />
-          Plant Disease Screening
+          Plant Disease Detection
         </h1>
         <p className="text-muted-foreground mt-1">
-          Upload a close-up leaf photo (JPEG, PNG, or WebP up to 5 MB). When an external vision inference endpoint is configured on the server, AgriSmart uses it; otherwise it performs a local colour-pattern screening heuristic (clearly labeled — never claimed as a trained AI model).
+          Upload a close-up leaf photo (JPEG, PNG, or WebP up to 5 MB) for verified external vision inference (`DISEASE_INFERENCE_URL`). If no inference service is configured on the backend, no synthetic or heuristic diagnosis is generated.
         </p>
       </div>
 
       <div className="flex items-start gap-3 rounded-lg border border-amber-300/70 bg-amber-50/70 p-3 text-xs text-amber-950">
         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
         <span>
-          <strong>Honest Screening Notice:</strong> Colour-pattern screening is an early visual aid only, not a trained neural pathology model or laboratory diagnosis. Confirm suspected disease with your local Krishi Vigyan Kendra (KVK) before applying fungicides or pesticides.
+          <strong>Agronomist Verification Notice:</strong> Confirm any AI vision prediction with your local Krishi Vigyan Kendra (KVK) before applying fungicides or pesticides.
         </span>
       </div>
 
@@ -316,10 +316,7 @@ export default function DiseaseDetection() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {history.map((detection) => {
-                const sourceTag = (detection as { analysisSource?: string }).analysisSource;
-                const isExternalModel = sourceTag === 'external_model';
-                return (
+              {history.map((detection) => (
                   <Card key={detection.id} className={`overflow-hidden transition-all ${detection.isHealthy ? 'border-green-200' : 'border-red-200'}`}>
                     <div className="flex flex-col sm:flex-row">
                       <div className="w-full sm:w-48 h-48 bg-black/5 shrink-0 border-r">
@@ -342,9 +339,7 @@ export default function DiseaseDetection() {
                             <h4 className="text-xl font-bold text-foreground">{detection.diseaseName}</h4>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
-                            <Badge variant={isExternalModel ? 'default' : 'outline'} className={!isExternalModel ? 'border-amber-400 bg-amber-50 text-amber-900' : ''}>
-                              {isExternalModel ? 'External Vision Model' : 'Colour Heuristic (Demo/Local)'}
-                            </Badge>
+                            <Badge variant="default">External Vision Model</Badge>
                             <Badge variant="outline" className="text-muted-foreground">
                               {format(new Date(detection.createdAt), 'MMM d, yyyy')}
                             </Badge>
@@ -354,9 +349,7 @@ export default function DiseaseDetection() {
                         <div className="mb-4">
                           <div className="flex justify-between text-xs mb-1">
                             <span className="text-muted-foreground font-medium">
-                              {isExternalModel
-                                ? 'Model prediction score'
-                                : 'Colour-pattern score (not an AI diagnostic probability)'}
+                              Model prediction confidence
                             </span>
                             <span className="font-bold">{Math.round(detection.confidence * 100)}%</span>
                           </div>
@@ -384,8 +377,7 @@ export default function DiseaseDetection() {
                       </div>
                     </div>
                   </Card>
-                );
-              })}
+              ))}
             </div>
           )}
         </div>

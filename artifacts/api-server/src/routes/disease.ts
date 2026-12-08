@@ -7,13 +7,12 @@ import {
   GetDiseaseDetectionParams,
   ListDiseaseDetectionsQueryParams,
 } from "@workspace/api-zod";
-import { logger } from "../lib/logger";
 import { recordServiceError } from "../lib/telemetry";
-import { analyzeImageForDisease, DISEASE_DB, type DiseaseAnalysis } from "@workspace/agri-core";
+import { DISEASE_DB, type DiseaseAnalysis } from "@workspace/agri-core";
 
 const router: IRouter = Router();
 
-const MAX_BASE64_CHARS = 7_500_000; // ~5.5MB binary
+const MAX_BASE64_CHARS = 7_500_000;
 
 function validateImagePayload(imageBase64: string): string | null {
   if (!imageBase64 || imageBase64.length > MAX_BASE64_CHARS) {
@@ -33,12 +32,14 @@ function validateImagePayload(imageBase64: string): string | null {
   return null;
 }
 
-async function tryExternalDiseaseInference(
+async function runExternalDiseaseInference(
   imageBase64: string,
-): Promise<(DiseaseAnalysis & { analysisSource: "external_model" }) | null> {
+): Promise<DiseaseAnalysis & { analysisSource: "external_model" }> {
   const url = process.env.DISEASE_INFERENCE_URL?.trim();
   const token = process.env.DISEASE_INFERENCE_TOKEN?.trim();
-  if (!url || !token) return null;
+  if (!url || !token) {
+    throw new Error("UNCONFIGURED");
+  }
 
   const payload = imageBase64.startsWith("data:")
     ? imageBase64.slice(imageBase64.indexOf(",") + 1)
@@ -61,14 +62,16 @@ async function tryExternalDiseaseInference(
 
   const predictions = (await response.json()) as Array<{ label?: string; score?: number }>;
   if (!Array.isArray(predictions) || predictions.length === 0 || !predictions[0]?.label) {
-    return null;
+    throw new Error("External vision inference returned no predictions");
   }
 
   const top = predictions[0];
   const label = String(top.label);
   const confidence = typeof top.score === "number" ? Math.round(top.score * 100) / 100 : 0.5;
   const isHealthy = /healthy/i.test(label);
-  const known = Object.entries(DISEASE_DB).find(([k]) => label.toLowerCase().includes(k.toLowerCase()))?.[1];
+  const known = Object.entries(DISEASE_DB).find(([k]) =>
+    label.toLowerCase().includes(k.toLowerCase()),
+  )?.[1];
 
   return {
     diseaseName: label,
@@ -109,7 +112,7 @@ router.get("/disease-detections", requireDbUser, async (req, res): Promise<void>
     detections.map((r) => ({
       ...r.detection,
       isHealthy: r.detection.isHealthy === "true",
-      analysisSource: "colour_heuristic",
+      analysisSource: "external_model",
     })),
   );
 });
@@ -128,7 +131,6 @@ router.post("/disease-detections", requireDbUser, async (req, res): Promise<void
     return;
   }
 
-  // Verify farm ownership
   const [farm] = await db
     .select()
     .from(farmsTable)
@@ -138,30 +140,25 @@ router.post("/disease-detections", requireDbUser, async (req, res): Promise<void
     return;
   }
 
-  let analysis: (DiseaseAnalysis & { analysisSource: "external_model" | "colour_heuristic" }) | null = null;
+  let analysis: DiseaseAnalysis & { analysisSource: "external_model" };
   try {
-    analysis = await tryExternalDiseaseInference(imageBase64);
+    analysis = await runExternalDiseaseInference(imageBase64);
   } catch (err) {
+    const isUnconfigured = err instanceof Error && err.message === "UNCONFIGURED";
+    const message = isUnconfigured
+      ? "Plant disease AI inference is not configured on the backend (set DISEASE_INFERENCE_URL and DISEASE_INFERENCE_TOKEN). No synthetic or heuristic diagnosis is generated."
+      : err instanceof Error
+        ? err.message
+        : "External disease inference service unavailable.";
     recordServiceError({
       service: "Disease Inference API",
       method: req.method,
       path: req.originalUrl,
       statusCode: 503,
-      message: err instanceof Error ? err.message : "External vision model unavailable; fell back to colour heuristic.",
+      message,
     });
-  }
-
-  if (!analysis) {
-    try {
-      analysis = {
-        ...analyzeImageForDisease(imageBase64),
-        analysisSource: "colour_heuristic",
-      };
-    } catch (err) {
-      logger.info({ err }, "Disease analysis rejected the photo");
-      res.status(422).json({ error: err instanceof Error ? err.message : "Disease analysis failed" });
-      return;
-    }
+    res.status(503).json({ error: message });
+    return;
   }
 
   const imageUrl = imageBase64.startsWith("data:")
@@ -207,7 +204,7 @@ router.get("/disease-detections/:id", requireDbUser, async (req, res): Promise<v
   res.json({
     ...row.detection,
     isHealthy: row.detection.isHealthy === "true",
-    analysisSource: "colour_heuristic",
+    analysisSource: "external_model",
   });
 });
 

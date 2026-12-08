@@ -442,19 +442,19 @@ export default function Admin() {
               <div className="rounded-lg border p-4">
                 <p className="text-xs text-muted-foreground">Clerk Authentication</p>
                 <p className="font-semibold mt-1">
-                  {sysStatus?.integrations.clerkAuthConfigured ? "Configured (Production)" : "Not configured / Demo"}
+                  {sysStatus?.integrations.clerkAuthConfigured ? "Configured (Production)" : "Not configured"}
                 </p>
               </div>
               <div className="rounded-lg border p-4">
                 <p className="text-xs text-muted-foreground">data.gov.in AGMARKNET Key</p>
                 <p className="font-semibold mt-1">
-                  {sysStatus?.integrations.dataGovInConfigured ? "Configured on backend" : "Not configured (CSV/Demo active)"}
+                  {sysStatus?.integrations.dataGovInConfigured ? "Configured on backend" : "Not configured (CSV import available)"}
                 </p>
               </div>
               <div className="rounded-lg border p-4">
                 <p className="text-xs text-muted-foreground">Leaf Disease Vision Endpoint</p>
                 <p className="font-semibold mt-1">
-                  {sysStatus?.integrations.diseaseInferenceConfigured ? "External model configured" : "Local colour heuristic fallback"}
+                  {sysStatus?.integrations.diseaseInferenceConfigured ? "External model configured" : "Not configured (returns 503)"}
                 </p>
               </div>
               <div className="rounded-lg border p-4">
@@ -465,7 +465,7 @@ export default function Admin() {
               </div>
               <div className="rounded-lg border p-4">
                 <p className="text-xs text-muted-foreground">Open-Meteo Weather</p>
-                <p className="font-semibold mt-1">Keyless Live API + Fallback</p>
+                <p className="font-semibold mt-1">Keyless Live API</p>
               </div>
             </CardContent>
           </Card>

@@ -1,30 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildFallbackWeatherForecast,
   buildMandiForecasts,
   buildWeatherForecast,
   compareMandiMarkets,
-  DEMO_MANDI_SOURCE,
-  generateDemoMandiHistory,
   getOfflineAgriBotReply,
   parseMandiCsv,
   predictCropYield,
   recommendCrops,
   recommendFertilizer,
 } from "../lib/agri-core/src/index.ts";
-
-test("generateDemoMandiHistory labels all records DEMO / SIMULATED and covers Gujarat crops", () => {
-  const rows = generateDemoMandiHistory(new Date("2026-12-08T00:00:00Z"), 45);
-  assert.ok(rows.length > 200);
-  assert.ok(rows.every((r) => r.isDemo === true && r.source === DEMO_MANDI_SOURCE));
-  const crops = new Set(rows.map((r) => r.crop));
-  for (const expected of ["Onion", "Wheat", "Groundnut", "Cotton", "Cumin", "Potato", "Tomato"]) {
-    assert.ok(crops.has(expected), `Missing demo crop: ${expected}`);
-  }
-  const gujaratRows = rows.filter((r) => r.state === "Gujarat");
-  assert.ok(gujaratRows.length > 150);
-});
 
 test("parseMandiCsv parses valid dates/prices and skips invalid rows", () => {
   const csv = [
@@ -40,10 +25,10 @@ test("parseMandiCsv parses valid dates/prices and skips invalid rows", () => {
   assert.equal(parsed.errors, 2);
   assert.equal(parsed.rows[0]?.date, "2026-11-20");
   assert.equal(parsed.rows[1]?.date, "2026-11-21");
-  assert.equal(parsed.rows[0]?.isDemo, false);
+  assert.equal(parsed.rows[0]?.sourceType, "csv");
 });
 
-test("buildMandiForecasts enforces minimum history and computes SMA, EMA, 7/15/30d and backtest", () => {
+test("buildMandiForecasts enforces minimum history and computes SMA, EMA, 7/15/30d and backtest from CSV", () => {
   const tooSmall = parseMandiCsv(
     [
       "commodity,arrival_date,modal_price,state,district,market",
@@ -53,9 +38,16 @@ test("buildMandiForecasts enforces minimum history and computes SMA, EMA, 7/15/3
   ).rows;
   assert.equal(buildMandiForecasts(tooSmall).length, 0);
 
-  const demoRows = generateDemoMandiHistory(new Date("2026-12-08T00:00:00Z"), 45);
-  const forecasts = buildMandiForecasts(demoRows, { crop: "Groundnut", state: "Gujarat" });
-  assert.ok(forecasts.length >= 2);
+  const lines = ["commodity,arrival_date,min_price,max_price,modal_price,state,district,market"];
+  for (let i = 1; i <= 15; i += 1) {
+    const day = String(i).padStart(2, "0");
+    lines.push(`Groundnut,2026-11-${day},6000,6500,${6200 + i * 20},Gujarat,Rajkot,Gondal APMC`);
+    lines.push(`Groundnut,2026-11-${day},5950,6450,${6150 + i * 15},Gujarat,Junagadh,Junagadh APMC`);
+  }
+  const csvRows = parseMandiCsv(lines.join("\n")).rows;
+
+  const forecasts = buildMandiForecasts(csvRows, { crop: "Groundnut", state: "Gujarat" });
+  assert.equal(forecasts.length, 2);
   const first = forecasts[0]!;
   assert.equal(first.predictions.length, 3);
   assert.deepEqual(
@@ -66,8 +58,8 @@ test("buildMandiForecasts enforces minimum history and computes SMA, EMA, 7/15/3
   assert.ok(first.backtest !== null && first.backtest.points.length >= 3);
   assert.ok(first.predictions.every((p) => p.low <= p.price && p.price <= p.high));
 
-  const compared = compareMandiMarkets(demoRows, { crop: "Groundnut", state: "Gujarat" });
-  assert.ok(compared.length >= 2);
+  const compared = compareMandiMarkets(csvRows, { crop: "Groundnut", state: "Gujarat" });
+  assert.equal(compared.length, 2);
 });
 
 test("recommendCrops returns ranked crops with reasons and growing conditions", () => {
@@ -104,7 +96,7 @@ test("predictCropYield computes quintals, kg, uncertainty and factor breakdown",
   assert.equal(res.factors.length, 5);
 });
 
-test("recommendFertilizer, weather forecast & fallback, and trilingual AgriBot work safely", () => {
+test("recommendFertilizer, live weather parser, and trilingual AgriBot work safely", () => {
   const fert = recommendFertilizer({
     soilType: "sandy",
     nitrogen: 20,
@@ -136,11 +128,7 @@ test("recommendFertilizer, weather forecast & fallback, and trilingual AgriBot w
     72.57,
     "Ahmedabad, Gujarat",
   );
-  assert.equal(liveWeather.isFallback, false);
   assert.ok(liveWeather.alerts.some((a) => a.title.includes("Heat")));
-
-  const fallback = buildFallbackWeatherForecast(23.02, 72.57, "Ahmedabad");
-  assert.equal(fallback.isFallback, true);
 
   const en = getOfflineAgriBotReply("Tell me about PM-KISAN subsidy scheme", "en");
   assert.equal(en.language, "en");

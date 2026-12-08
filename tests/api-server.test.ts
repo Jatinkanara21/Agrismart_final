@@ -24,10 +24,12 @@ test("API server healthz responds ok and protected endpoints reject unauthentica
 
     for (const [method, path, body] of [
       ["GET", "/api/market-prices"],
-      ["GET", "/api/market-prices/demo"],
+      ["POST", "/api/market-prices/forecast", { csv: "commodity,arrival_date,modal_price\nOnion,2026-11-01,2000" }],
       ["POST", "/api/crop-recommendations", { state: "Gujarat", soilType: "loamy", season: "rabi", irrigation: "limited" }],
       ["POST", "/api/yield-predictions", { cropName: "Wheat", areaAcres: 2, soilType: "loamy", irrigation: "limited", nutrientLevel: "balanced", weatherOutlook: "favorable", seedPractice: "standard" }],
       ["POST", "/api/chat", { message: "hello" }],
+      ["POST", "/api/disease-detections", { farmId: 1, imageBase64: "data:image/jpeg;base64,AAAA" }],
+      ["GET", "/api/weather?latitude=23.02&longitude=72.57"],
       ["GET", "/api/admin/status"],
       ["GET", "/api/admin/errors"],
     ] as const) {

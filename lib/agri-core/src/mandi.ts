@@ -1,7 +1,6 @@
-export const DEMO_MANDI_SOURCE = "DEMO / SIMULATED (Sample APMC History)";
-export const CSV_MANDI_SOURCE = "Verified User CSV Import";
+export const CSV_MANDI_SOURCE = "Verified CSV Import (AGMARKNET / User Records)";
 
-export type MandiSourceType = "demo" | "csv";
+export type MandiSourceType = "csv";
 
 export interface MandiHistoryRow {
   crop: string;
@@ -15,7 +14,6 @@ export interface MandiHistoryRow {
   maxPrice: number;
   unit: string;
   sourceType: MandiSourceType;
-  isDemo: boolean;
   source: string;
 }
 
@@ -41,7 +39,6 @@ export interface MandiForecast {
   market: string;
   location: string;
   sourceType: MandiSourceType;
-  isDemo: boolean;
   source: string;
   samples: number;
   uniqueDates: number;
@@ -84,94 +81,7 @@ export interface MandiMarketComparisonRow {
   minPrice: number;
   maxPrice: number;
   change7dPct: number | null;
-  isDemo: boolean;
   source: string;
-}
-
-interface DemoSpec {
-  crop: string;
-  variety: string;
-  state: string;
-  district: string;
-  market: string;
-  basePrice: number;
-  slopePerDay: number;
-  amplitude: number;
-  spreadPct: number;
-  phase: number;
-}
-
-const DEMO_SPECS: DemoSpec[] = [
-  { crop: "Onion", variety: "Red / Nasik", state: "Gujarat", district: "Bhavnagar", market: "Mahuva APMC", basePrice: 2150, slopePerDay: 9.5, amplitude: 85, spreadPct: 0.14, phase: 0.2 },
-  { crop: "Onion", variety: "Red", state: "Gujarat", district: "Rajkot", market: "Gondal APMC", basePrice: 2050, slopePerDay: 7.8, amplitude: 75, spreadPct: 0.13, phase: 0.8 },
-  { crop: "Onion", variety: "Red", state: "Maharashtra", district: "Nashik", market: "Lasalgaon APMC", basePrice: 2240, slopePerDay: 8.5, amplitude: 95, spreadPct: 0.15, phase: 1.1 },
-  { crop: "Wheat", variety: "Lokwan / GW 496", state: "Gujarat", district: "Rajkot", market: "Rajkot APMC", basePrice: 2560, slopePerDay: 2.6, amplitude: 32, spreadPct: 0.06, phase: 0.4 },
-  { crop: "Wheat", variety: "Sharbati", state: "Gujarat", district: "Junagadh", market: "Junagadh APMC", basePrice: 2620, slopePerDay: 2.1, amplitude: 28, spreadPct: 0.06, phase: 1.4 },
-  { crop: "Wheat", variety: "Lokwan", state: "Madhya Pradesh", district: "Indore", market: "Indore Mandi", basePrice: 2510, slopePerDay: 1.9, amplitude: 30, spreadPct: 0.07, phase: 2.1 },
-  { crop: "Groundnut", variety: "GG 20 Bold", state: "Gujarat", district: "Rajkot", market: "Gondal APMC", basePrice: 6350, slopePerDay: 11.0, amplitude: 110, spreadPct: 0.08, phase: 0.5 },
-  { crop: "Groundnut", variety: "G-20", state: "Gujarat", district: "Junagadh", market: "Junagadh APMC", basePrice: 6280, slopePerDay: 9.4, amplitude: 100, spreadPct: 0.08, phase: 1.0 },
-  { crop: "Groundnut", variety: "GG 20", state: "Gujarat", district: "Amreli", market: "Amreli APMC", basePrice: 6190, slopePerDay: 8.2, amplitude: 90, spreadPct: 0.09, phase: 1.9 },
-  { crop: "Cotton", variety: "Shankar-6", state: "Gujarat", district: "Rajkot", market: "Rajkot APMC", basePrice: 7250, slopePerDay: -5.4, amplitude: 115, spreadPct: 0.07, phase: 0.7 },
-  { crop: "Cotton", variety: "Shankar-6", state: "Gujarat", district: "Amreli", market: "Amreli APMC", basePrice: 7180, slopePerDay: -4.8, amplitude: 95, spreadPct: 0.07, phase: 1.5 },
-  { crop: "Cumin", variety: "Unjha Bold (Jeera)", state: "Gujarat", district: "Mehsana", market: "Unjha APMC", basePrice: 24800, slopePerDay: 36.0, amplitude: 420, spreadPct: 0.09, phase: 0.3 },
-  { crop: "Cumin", variety: "Jeera", state: "Gujarat", district: "Rajkot", market: "Gondal APMC", basePrice: 24250, slopePerDay: 31.0, amplitude: 390, spreadPct: 0.1, phase: 1.2 },
-  { crop: "Potato", variety: "Kufri Pukhraj", state: "Gujarat", district: "Banaskantha", market: "Deesa APMC", basePrice: 1480, slopePerDay: 4.5, amplitude: 55, spreadPct: 0.12, phase: 0.6 },
-  { crop: "Potato", variety: "Jyoti", state: "Gujarat", district: "Ahmedabad", market: "Ahmedabad (Jamalpur)", basePrice: 1620, slopePerDay: 4.1, amplitude: 60, spreadPct: 0.12, phase: 1.7 },
-  { crop: "Tomato", variety: "Desi / Hybrid", state: "Gujarat", district: "Ahmedabad", market: "Ahmedabad (Jamalpur)", basePrice: 1920, slopePerDay: -9.5, amplitude: 180, spreadPct: 0.22, phase: 0.9 },
-  { crop: "Tomato", variety: "Hybrid", state: "Gujarat", district: "Surat", market: "Surat APMC", basePrice: 2040, slopePerDay: -7.2, amplitude: 170, spreadPct: 0.2, phase: 1.8 },
-  { crop: "Tomato", variety: "Local", state: "Gujarat", district: "Anand", market: "Anand APMC", basePrice: 1860, slopePerDay: -6.4, amplitude: 155, spreadPct: 0.2, phase: 2.3 },
-  { crop: "Mustard", variety: "Yellow / Black", state: "Gujarat", district: "Mehsana", market: "Unjha APMC", basePrice: 5450, slopePerDay: 4.8, amplitude: 65, spreadPct: 0.06, phase: 0.1 },
-  { crop: "Bajra", variety: "Pearl Millet", state: "Gujarat", district: "Banaskantha", market: "Deesa APMC", basePrice: 2380, slopePerDay: 1.2, amplitude: 35, spreadPct: 0.07, phase: 1.3 },
-];
-
-/**
- * Generates deterministic 45-day sample APMC history for testing charts and forecasts.
- * Every record is explicitly marked `isDemo: true` and `source: DEMO_MANDI_SOURCE`.
- */
-export function generateDemoMandiHistory(now = new Date(), days = 45): MandiHistoryRow[] {
-  const rows: MandiHistoryRow[] = [];
-  // Normalize to UTC midnight so dates are deterministic.
-  const endUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-
-  for (const spec of DEMO_SPECS) {
-    for (let offset = days - 1; offset >= 0; offset -= 1) {
-      const dateMs = endUtc - offset * 86_400_000;
-      const d = new Date(dateMs);
-      // Skip Sundays (APMC weekly closure) for realistic trading calendars
-      if (d.getUTCDay() === 0) continue;
-
-      const dayIndex = days - 1 - offset;
-      const seasonalWave =
-        Math.sin(dayIndex * 0.35 + spec.phase) * spec.amplitude +
-        Math.cos(dayIndex * 0.72 + spec.phase * 1.3) * (spec.amplitude * 0.35);
-
-      const modal = Math.max(
-        200,
-        Math.round((spec.basePrice + spec.slopePerDay * dayIndex + seasonalWave) / 5) * 5,
-      );
-      const halfSpread = Math.max(25, Math.round((modal * spec.spreadPct) / 2 / 5) * 5);
-      const minPrice = Math.max(100, modal - halfSpread);
-      const maxPrice = modal + halfSpread;
-
-      rows.push({
-        crop: spec.crop,
-        variety: spec.variety,
-        state: spec.state,
-        district: spec.district,
-        market: spec.market,
-        date: d.toISOString().slice(0, 10),
-        price: modal,
-        minPrice,
-        maxPrice,
-        unit: "INR per quintal",
-        sourceType: "demo",
-        isDemo: true,
-        source: DEMO_MANDI_SOURCE,
-      });
-    }
-  }
-
-  return rows.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function parseMandiDate(value: string): string | null {
@@ -294,7 +204,6 @@ export function parseMandiCsv(csv: string): { rows: MandiHistoryRow[]; errors: n
       district: districtIndex >= 0 ? cells[districtIndex]?.trim() ?? "" : "",
       market: marketIndex >= 0 ? cells[marketIndex]?.trim() ?? "" : "",
       sourceType: "csv",
-      isDemo: false,
       source: CSV_MANDI_SOURCE,
     });
   }
@@ -524,7 +433,6 @@ export function buildMandiForecasts(
         [latest.market, latest.district, latest.state].filter(Boolean).join(", ") ||
         "Location not supplied",
       sourceType: latest.sourceType,
-      isDemo: latest.isDemo,
       source: latest.source,
       samples: ordered.length,
       uniqueDates,
@@ -586,7 +494,6 @@ export function compareMandiMarkets(
       minPrice: latest.minPrice,
       maxPrice: latest.maxPrice,
       change7dPct: ch7 !== null ? Math.round(ch7 * 10) / 10 : null,
-      isDemo: latest.isDemo,
       source: latest.source,
     });
   }

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { ClerkProvider, SignIn, SignUp, Show, useClerk } from '@clerk/react';
+import { ClerkProvider, SignIn, SignUp, Show, useAuth, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { setAuthTokenGetter, setBaseUrl } from '@workspace/api-client-react';
 import { ShieldAlert, Sprout } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -18,7 +19,12 @@ const clerkPubKey = publishableKeyFromHost(
 );
 
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+if (apiBaseUrl) {
+  setBaseUrl(apiBaseUrl);
+}
 
 function stripBase(path: string): string {
   return basePath && path.startsWith(basePath)
@@ -35,17 +41,16 @@ function MissingClerkConfigScreen() {
             <ShieldAlert className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-[#1a3821]">Clerk Authentication Not Configured</h1>
-            <p className="text-sm text-[#526656]">Production auth requires a valid Clerk Publishable Key.</p>
+            <h1 className="text-xl font-bold text-[#1a3821]">Authentication Setup Required</h1>
+            <p className="text-sm text-[#526656]">AgriSmart uses Clerk + PostgreSQL for real farmer & admin accounts.</p>
           </div>
         </div>
         <div className="rounded-lg bg-muted/50 p-4 text-sm space-y-2 text-[#1a3821]">
-          <p className="font-medium">To enable real Farmer & Admin authentication:</p>
+          <p className="font-medium">To enable live sign-in and farm data:</p>
           <ol className="list-decimal pl-5 space-y-1 text-xs sm:text-sm">
-            <li>Create a Clerk application and copy your Publishable Key and Secret Key.</li>
-            <li>Set <code>VITE_CLERK_PUBLISHABLE_KEY</code> and <code>CLERK_PUBLISHABLE_KEY</code> + <code>CLERK_SECRET_KEY</code> in your server <code>.env</code>.</li>
+            <li>Configure <code>VITE_CLERK_PUBLISHABLE_KEY</code> (and <code>VITE_API_BASE_URL</code> if backend is hosted separately).</li>
+            <li>Set <code>CLERK_PUBLISHABLE_KEY</code>, <code>CLERK_SECRET_KEY</code>, <code>DATABASE_URL</code>, and <code>DATA_GOV_IN_API_KEY</code> on the API server.</li>
             <li>Add your frontend URL and redirect paths (<code>/sign-in</code>, <code>/sign-up</code>, <code>/dashboard</code>) in the Clerk Dashboard.</li>
-            <li>Or build with <code>VITE_DEMO_MODE=true</code> (`pnpm --filter @workspace/agrismart run build:pages`) for the public static demo.</li>
           </ol>
         </div>
       </div>
@@ -103,7 +108,7 @@ function SignInPage() {
         fallbackRedirectUrl={`${basePath}/dashboard`}
       />
       <p className="text-xs text-[#526656] text-center max-w-md">
-        Real Farmer & Admin accounts are secured via Clerk (including password hashing, session tokens, and password reset). Admin role is granted only to verified emails listed in server <code>ADMIN_EMAILS</code>.
+        Real Farmer & Admin accounts secured via Clerk. Admin privileges are granted only to verified emails configured in server <code>ADMIN_EMAILS</code>.
       </p>
     </div>
   );
@@ -118,9 +123,6 @@ function SignUpPage() {
         signInUrl={`${basePath}/sign-in`}
         fallbackRedirectUrl={`${basePath}/dashboard`}
       />
-      <p className="text-xs text-[#526656] text-center max-w-md">
-        New registrations start with the Farmer role. Passwords are never stored by AgriSmart directly.
-      </p>
     </div>
   );
 }
@@ -168,10 +170,18 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   );
 }
 
-function ClerkQueryClientCacheInvalidator() {
+function ClerkApiTokenBridge() {
+  const { getToken } = useAuth();
   const { addListener } = useClerk();
   const queryClient = useQueryClient();
   const prevUserIdRef = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (apiBaseUrl) {
+      setAuthTokenGetter(() => getToken());
+    }
+    return () => setAuthTokenGetter(null);
+  }, [getToken]);
 
   useEffect(() => {
     const unsubscribe = addListener(({ user }) => {
@@ -196,7 +206,19 @@ function ClerkProviderWithRoutes() {
   const [, setLocation] = useLocation();
 
   if (!clerkPubKey) {
-    return <MissingClerkConfigScreen />;
+    return (
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <AppRoutes
+            Home={Home}
+            SignIn={MissingClerkConfigScreen}
+            SignUp={MissingClerkConfigScreen}
+            Protected={MissingClerkConfigScreen}
+          />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
   }
 
   return (
@@ -224,7 +246,7 @@ function ClerkProviderWithRoutes() {
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
       <QueryClientProvider client={queryClient}>
-        <ClerkQueryClientCacheInvalidator />
+        <ClerkApiTokenBridge />
         <TooltipProvider>
           <AppRoutes
             Home={HomeRedirect}

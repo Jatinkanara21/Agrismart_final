@@ -233,67 +233,10 @@ export function buildWeatherForecast(
     location: location ?? `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`,
     source: "Open-Meteo Live Forecast API",
     retrievedAt: new Date().toISOString(),
-    isFallback: false,
     current,
     daily,
     farmingAdvice: getFarmingAdvice(currentWithRain),
     alerts: getFarmingAlerts(currentWithRain, dailyMaxRain),
     sprayingWindow: evaluateSprayingWindow(currentWithRain),
-  };
-}
-
-/** Explicit offline/fallback weather indicator when Open-Meteo is unreachable. */
-export function buildFallbackWeatherForecast(
-  latitude: number,
-  longitude: number,
-  location?: string,
-  reason = "Live Open-Meteo service could not be reached. Displaying clearly marked fallback sample forecast.",
-) {
-  const today = new Date();
-  const daily = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today.getTime() + i * 86_400_000);
-    return {
-      date: d.toISOString().slice(0, 10),
-      tempMax: 33 + (i % 3),
-      tempMin: 22 + (i % 2),
-      precipitation: i === 4 ? 4.5 : 0,
-      weatherCode: i === 4 ? 61 : 1,
-      description: i === 4 ? "Slight rain" : "Mainly clear",
-    };
-  });
-
-  const currentCond: CurrentConditions = {
-    temperature: 31,
-    humidity: 52,
-    windspeed: 10,
-    precipitation: 0,
-    weatherCode: 1,
-  };
-
-  return {
-    location: location ?? `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`,
-    source: "DEMO / FALLBACK WEATHER (Open-Meteo Unreachable)",
-    retrievedAt: new Date().toISOString(),
-    isFallback: true,
-    fallbackReason: reason,
-    current: {
-      temperature: currentCond.temperature,
-      humidity: currentCond.humidity,
-      windspeed: currentCond.windspeed ?? 10,
-      weatherCode: currentCond.weatherCode,
-      description: getWeatherDescription(currentCond.weatherCode),
-    },
-    daily,
-    farmingAdvice: [
-      "Fallback sample data shown because live Open-Meteo weather could not be loaded. Reconnect and retry before scheduling spraying or irrigation.",
-    ],
-    alerts: [
-      {
-        severity: "medium" as const,
-        title: "Offline / Fallback Weather Mode",
-        message: reason,
-      },
-    ],
-    sprayingWindow: evaluateSprayingWindow(currentCond),
   };
 }

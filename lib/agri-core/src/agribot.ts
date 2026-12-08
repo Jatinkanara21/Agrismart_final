@@ -35,7 +35,7 @@ export function getOfflineAgriBotReply(question: string, preferredLang?: AgriBot
     } else if (/રોગ|પાન|disease/.test(q)) {
       reply = "Disease Detection પેજ પર પાનનો સ્પષ્ટ ફોટો અપલોડ કરો. નોંધ: લોકલ સ્ક્રીનિંગ રંગ-આધારિત પ્રાથમિક તપાસ છે, તાલીમ પામેલું AI નિદાન નથી. દવા પહેલાં કૃષિ નિષ્ણાતને બતાવો.";
     } else if (/ભાવ|મંડી|બજાર|mandi|price/.test(q)) {
-      reply = "Market Prices પેજમાં ડેમો ગુજરાત APMC ભાવ (DEMO / SIMULATED તરીકે લેબલ કરેલ) સાથે 7/15/30 દિવસના અંદાજો અને CSV આયાત ઉપલબ્ધ છે. લાઇવ સરકારી ભાવ માટે સુરક્ષિત બેકએન્ડ પર data.gov.in કી જરૂરી છે.";
+      reply = "Market Prices પેજમાં data.gov.in / AGMARKNET ના સત્તાવાર લાઇવ ભાવ (DATA_GOV_IN_API_KEY સેટ હોય ત્યારે) અને ચકાસેલ AGMARKNET CSV આયાત દ્વારા 7/15/30 દિવસના અંદાજો ઉપલધ છે.";
     } else if (/દવા|કીટ|જીવાત|pesticide|scheme|યોજના|સબસિડી/.test(q)) {
       reply = "હું ખોટી સરકારી યોજના, સબસિડી કે જંતુનાશક દવાની માત્રા જાતે બનાવતો નથી. ચોક્કસ દવા અથવા યોજના માટે તમારા નજીકના કૃષિ વિજ્ઞાન કેન્દ્ર (KVK) અથવા ગ્રામસેવકનો સંપર્ક કરો.";
     }
@@ -65,7 +65,7 @@ export function getOfflineAgriBotReply(question: string, preferredLang?: AgriBot
     } else if (/रोग|बीमारी|पत्ती|disease/.test(q)) {
       reply = "Disease Detection पेज पर पत्ती की साफ फोटो अपलोड करें। ध्यान दें: स्थानीय जांच रंग-आधारित प्रारंभिक जांच है, वास्तविक AI निदान नहीं। दवा से पहले कृषि विज्ञान केंद्र (KVK) से जांच कराएं।";
     } else if (/भाव|मंडी|बाजार|mandi|price/.test(q)) {
-      reply = "Market Prices पेज पर गुजरात और भारत के डेमो APMC रिकॉर्ड (DEMO / SIMULATED लेबल सहित), 7/15/30 दिन का ट्रेंड अनुमान और CSV अपलोड उपलब्ध है। लाइव सरकारी भाव के लिए सर्वर पर data.gov.in कुंजी आवश्यक है।";
+      reply = "Market Prices पेज पर data.gov.in / AGMARKNET के आधिकारिक लाइव भाव (सर्वर कुंजी सेट होने पर) और सत्यापित CSV अपलोड से 7/15/30 दिन का ट्रेंड अनुमान उपलब्ध है।";
     } else if (/दवा|कीटनाशक|योजना|सब्सिडी|pesticide|scheme/.test(q)) {
       reply = "मैं सरकारी योजनाओं, सब्सिडी या कीटनाशक की खुराक का अनुमान नहीं बनाता। सटीक दवा और योजना जानकारी के लिए अपने नजदीकी कृषि विज्ञान केंद्र (KVK) या कृषि अधिकारी से संपर्क करें।";
     }
@@ -103,7 +103,7 @@ export function getOfflineAgriBotReply(question: string, preferredLang?: AgriBot
       "Open Fertilizer and enter your soil type, N, P, K (kg/ha), and pH from your Soil Health Card. It provides rule-based guidance; confirm dosage with your local agriculture officer.";
   } else if (/mandi|market|price|onion|groundnut|cotton|cumin|wheat/.test(q)) {
     reply =
-      "Open Market Prices to view clearly labeled DEMO / SIMULATED Gujarat & India APMC sample data, compare mandis, import verified AGMARKNET CSV files, and view 7/15/30-day statistical forecasts. Live official data.gov.in prices appear when DATA_GOV_IN_API_KEY is configured on the backend server.";
+      "Open Market Prices to view official live data.gov.in / AGMARKNET rates (when DATA_GOV_IN_API_KEY is configured on the backend) or import verified AGMARKNET CSV files to compute 7/15/30-day statistical forecasts.";
   } else if (/weather|rain|forecast|spray/.test(q)) {
     reply =
       "Open Weather and pick a Gujarat/India district, search a town, or use GPS. AgriSmart fetches the live 7-day Open-Meteo forecast with spraying-window and rainfall alerts.";
@@ -112,7 +112,7 @@ export function getOfflineAgriBotReply(question: string, preferredLang?: AgriBot
       "To avoid giving inaccurate information, I never invent government subsidy eligibility, live prices, or chemical pesticide prescriptions. Please consult your nearest Krishi Vigyan Kendra (KVK) or state agriculture department portal.";
   } else if (/demo|login|sign.?in|account|password/.test(q)) {
     reply =
-      "In the public static demo, accounts are stored only in your browser's localStorage for testing. In full server mode, real Farmer and Admin accounts are secured via Clerk authentication and PostgreSQL.";
+      "AgriSmart uses Clerk authentication and PostgreSQL for real Farmer and Admin accounts, password hashing, and password reset.";
   }
 
   return {

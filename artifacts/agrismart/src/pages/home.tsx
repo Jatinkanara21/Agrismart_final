@@ -92,8 +92,8 @@ export default function Home() {
                   bg: "bg-amber-600/10"
                 },
                 {
-                  title: "Leaf Disease Screening",
-                  desc: "Upload a leaf photo for external vision inference (when configured) or honest colour-pattern screening. Never fakes AI diagnosis.",
+                  title: "Leaf Disease Detection",
+                  desc: "Upload a leaf photo for verified external vision model analysis when configured on the backend. Never fakes AI diagnoses.",
                   icon: ShieldCheck,
                   color: "text-red-600",
                   bg: "bg-red-600/10"
@@ -107,7 +107,7 @@ export default function Home() {
                 },
                 {
                   title: "Gujarat & India Mandi Analysis",
-                  desc: "Explore DEMO / SIMULATED APMC trends, import AGMARKNET CSVs, compute 7/15/30-day forecasts, and view official live prices when configured.",
+                  desc: "View official live AGMARKNET / data.gov.in market prices and import verified CSV archives for 7/15/30-day trend forecasts.",
                   icon: TrendingUp,
                   color: "text-purple-600",
                   bg: "bg-purple-600/10"

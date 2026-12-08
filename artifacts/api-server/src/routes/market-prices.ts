@@ -1,11 +1,10 @@
 import { Router, type IRouter } from "express";
-import { z } from "@workspace/api-zod";
 import {
   buildMandiForecasts,
   compareMandiMarkets,
-  generateDemoMandiHistory,
   parseMandiCsv,
 } from "@workspace/agri-core";
+import { z } from "@workspace/api-zod";
 import { requireDbUser } from "../lib/auth";
 import { fetchOfficialMarketPrices } from "../lib/gov-market-prices";
 import { recordServiceError } from "../lib/telemetry";
@@ -24,12 +23,11 @@ const MarketQuerySchema = z.object({
 });
 
 const ForecastBodySchema = z.object({
-  csv: z.string().max(2_000_000).optional(),
+  csv: z.string().min(1).max(2_000_000),
   crop: z.string().trim().max(80).optional(),
   state: z.string().trim().max(80).optional(),
   district: z.string().trim().max(80).optional(),
   market: z.string().trim().max(120).optional(),
-  includeDemo: z.boolean().optional(),
 });
 
 router.get("/market-prices", requireDbUser, async (req, res): Promise<void> => {
@@ -53,55 +51,29 @@ router.get("/market-prices", requireDbUser, async (req, res): Promise<void> => {
   res.json(feed);
 });
 
-router.get("/market-prices/demo", requireDbUser, (req, res): Promise<void> | void => {
-  const params = MarketQuerySchema.safeParse(req.query);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-
-  const demoRows = generateDemoMandiHistory();
-  const forecasts = buildMandiForecasts(demoRows, params.data);
-  const comparisons = compareMandiMarkets(demoRows, params.data);
-
-  res.json({
-    isDemo: true,
-    label: "DEMO / SIMULATED",
-    disclaimer:
-      "Synthetic Gujarat & India APMC sample dataset for testing charts and statistical trend forecasts. Not official government market prices.",
-    totalRecords: demoRows.length,
-    records: demoRows,
-    forecasts,
-    comparisons,
-  });
-});
-
-router.post("/market-prices/forecast", requireDbUser, (req, res): Promise<void> | void => {
+router.post("/market-prices/forecast", requireDbUser, (req, res): void => {
   const parsed = ForecastBodySchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
-  const { csv, includeDemo = false, ...filters } = parsed.data;
+  const { csv, ...filters } = parsed.data;
   try {
-    const csvParsed = csv ? parseMandiCsv(csv) : { rows: [], errors: 0 };
-    const demoRows = includeDemo ? generateDemoMandiHistory() : [];
-    const forecasts = [
-      ...(csvParsed.rows.length > 0 ? buildMandiForecasts(csvParsed.rows, filters) : []),
-      ...(demoRows.length > 0 ? buildMandiForecasts(demoRows, filters) : []),
-    ];
-    const comparisons = [
-      ...(csvParsed.rows.length > 0 ? compareMandiMarkets(csvParsed.rows, filters) : []),
-      ...(demoRows.length > 0 ? compareMandiMarkets(demoRows, filters) : []),
-    ];
+    const csvParsed = parseMandiCsv(csv);
+    if (csvParsed.rows.length === 0) {
+      res.status(400).json({ error: "No valid market price rows found in CSV." });
+      return;
+    }
+    const forecasts = buildMandiForecasts(csvParsed.rows, filters);
+    const comparisons = compareMandiMarkets(csvParsed.rows, filters);
     res.json({
       importedRows: csvParsed.rows.length,
       rejectedRows: csvParsed.errors,
       forecasts,
       comparisons,
       methodology:
-        "Statistical trend + 7-day/14-day moving average + damped 7/15/30-day extrapolation with holdout backtest. Estimates only — not a guaranteed price.",
+        "Statistical trend + 7-day/14-day moving average + damped 7/15/30-day extrapolation with holdout backtest over verified CSV records. Estimates only.",
     });
   } catch (err) {
     res.status(400).json({
