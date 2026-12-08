@@ -208,7 +208,22 @@ function formatFirebaseAuthError(err: unknown, fallback: string): string {
     return 'This website domain needs to be listed under Firebase Authentication → Authorized domains.';
   }
   if (combined.includes('operation-not-allowed')) {
-    return 'Email/Password sign-in is currently disabled in Firebase Authentication Console.';
+    return 'Email/Password sign-in is currently disabled in Firebase Authentication Console. Enable Email/Password under Firebase Console → Authentication → Sign-in method.';
+  }
+  if (combined.includes('network-request-failed')) {
+    return 'Could not reach Firebase. Check your internet connection, then try again.';
+  }
+  if (combined.includes('invalid-api-key') || combined.includes('api-key-not-valid')) {
+    return 'Firebase rejected the web API key. Check the Firebase web app configuration used by this deployment.';
+  }
+  if (combined.includes('app-not-authorized') || combined.includes('unauthorized-domain')) {
+    return 'This website domain is not authorized in Firebase Authentication. Add the deployed domain under Authentication → Settings → Authorized domains.';
+  }
+  if (combined.includes('invalid-action-code')) {
+    return 'This verification link is invalid or has expired. Request a new verification email and use the latest link.';
+  }
+  if (combined.includes('permission-denied')) {
+    return 'Firebase Authentication succeeded, but Firestore denied profile creation. Confirm the deployed Firestore rules and refresh the verified sign-in session.';
   }
   return raw.replace('Firebase: ', '') || fallback;
 }
@@ -667,24 +682,38 @@ export function AgriProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshEmailVerification = useCallback(async () => {
-    if (!auth?.currentUser) return;
-    await auth.currentUser.reload();
-    // Firestore rules check request.auth.token.email_verified. Reloading the
-    // profile alone does not guarantee the cached ID token contains the new claim.
-    await getIdToken(auth.currentUser, true);
-    setEmailVerified(auth.currentUser.emailVerified);
-    if (auth.currentUser.emailVerified) {
+    if (!auth?.currentUser) {
+      setAuthError('Your sign-in session expired. Please sign in again.');
+      return;
+    }
+    try {
+      await auth.currentUser.reload();
+      // Firestore rules check request.auth.token.email_verified. Reloading the
+      // profile alone does not guarantee the cached ID token contains the new claim.
+      await getIdToken(auth.currentUser, true);
+      setEmailVerified(auth.currentUser.emailVerified);
+      if (!auth.currentUser.emailVerified) {
+        setAuthNotice('Your email is not verified yet. Open the latest verification email, then try again.');
+        return;
+      }
+
+      const savedMeta = readPendingRegistration(auth.currentUser.email || '');
       const profile = await firestoreRepo.getOrCreateUserProfile(auth.currentUser.uid, {
-        displayName: auth.currentUser.displayName || readPendingRegistration(auth.currentUser.email || '')?.displayName || pendingRegMeta?.displayName || 'Farmer',
+        displayName: auth.currentUser.displayName || savedMeta?.displayName || pendingRegMeta?.displayName || 'Farmer',
         email: auth.currentUser.email || '',
-        role: readPendingRegistration(auth.currentUser.email || '')?.role || pendingRegMeta?.role,
-        state: readPendingRegistration(auth.currentUser.email || '')?.state || pendingRegMeta?.state,
-        district: readPendingRegistration(auth.currentUser.email || '')?.district || pendingRegMeta?.district,
+        role: savedMeta?.role || pendingRegMeta?.role,
+        state: savedMeta?.state || pendingRegMeta?.state,
+        district: savedMeta?.district || pendingRegMeta?.district,
       });
       setUser(profile);
       if (auth.currentUser.email) clearPendingRegistration(auth.currentUser.email);
       setPendingRegMeta(null);
+      setAuthError(null);
+      setAuthNotice('Email verified. Your AgriSmart account is ready.');
       await hydrateWorkspace(profile, firestoreRepo);
+    } catch (err) {
+      setUser(null);
+      setAuthError(formatFirebaseAuthError(err, 'Your email was verified, but AgriSmart could not finish creating your profile. Please retry.'));
     }
   }, [pendingRegMeta, hydrateWorkspace]);
 
