@@ -1,11 +1,12 @@
-import { useEffect, useRef } from "react";
+import { Component, type ReactNode, useEffect, useRef } from "react";
 import { ClerkProvider, SignIn, SignUp, Show, useAuth, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
-import { useLocation, Router as WouterRouter, Redirect } from 'wouter';
+import { Link, useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { setAuthTokenGetter, setBaseUrl } from '@workspace/api-client-react';
-import { ShieldAlert, Sprout } from 'lucide-react';
+import { ArrowLeft, ShieldAlert, Sprout } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Layout } from '@/components/layout';
@@ -13,13 +14,13 @@ import Home from '@/pages/home';
 import { AppRoutes } from '@/auth/routes';
 import { useIdentity } from '@/auth/identity';
 
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
+const explicitPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() || "";
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL?.trim() || undefined;
+const clerkPubKey = clerkProxyUrl
+  ? publishableKeyFromHost(window.location.hostname, explicitPubKey || undefined)
+  : explicitPubKey;
 
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() || "";
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 if (apiBaseUrl) {
@@ -35,27 +36,61 @@ function stripBase(path: string): string {
 function MissingClerkConfigScreen() {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-[#fdfbf7] px-4 py-10">
-      <div className="w-full max-w-lg rounded-2xl border bg-white p-8 shadow-md space-y-4">
+      <div className="w-full max-w-lg rounded-2xl border bg-white p-6 sm:p-8 shadow-md space-y-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
             <ShieldAlert className="h-6 w-6" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-[#1a3821]">Authentication Setup Required</h1>
-            <p className="text-sm text-[#526656]">AgriSmart uses Clerk + PostgreSQL for real farmer & admin accounts.</p>
+            <p className="text-sm text-[#526656]">
+              AgriSmart requires live Clerk keys and a connected backend server for real farmer &amp; admin accounts.
+            </p>
           </div>
         </div>
         <div className="rounded-lg bg-muted/50 p-4 text-sm space-y-2 text-[#1a3821]">
-          <p className="font-medium">To enable live sign-in and farm data:</p>
-          <ol className="list-decimal pl-5 space-y-1 text-xs sm:text-sm">
-            <li>Configure <code>VITE_CLERK_PUBLISHABLE_KEY</code> (and <code>VITE_API_BASE_URL</code> if backend is hosted separately).</li>
-            <li>Set <code>CLERK_PUBLISHABLE_KEY</code>, <code>CLERK_SECRET_KEY</code>, <code>DATABASE_URL</code>, and <code>DATA_GOV_IN_API_KEY</code> on the API server.</li>
-            <li>Add your frontend URL and redirect paths (<code>/sign-in</code>, <code>/sign-up</code>, <code>/dashboard</code>) in the Clerk Dashboard.</li>
+          <p className="font-medium">Configure these settings to enable Sign In &amp; Sign Up:</p>
+          <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm">
+            <li>
+              Deploy <code>artifacts/api-server</code> with <code>DATABASE_URL</code>,{" "}
+              <code>CLERK_PUBLISHABLE_KEY</code>, <code>CLERK_SECRET_KEY</code>,{" "}
+              <code>ADMIN_EMAILS</code>, and <code>DATA_GOV_IN_API_KEY</code>.
+            </li>
+            <li>
+              In GitHub <strong>Settings → Secrets and variables → Actions → Variables</strong>, add{" "}
+              <code>VITE_CLERK_PUBLISHABLE_KEY</code> and <code>VITE_API_BASE_URL</code>.
+            </li>
+            <li>
+              In the <strong>Clerk Dashboard</strong>, add{" "}
+              <code>{window.location.origin}</code> to allowed origins and configure redirect URLs (
+              <code>/sign-in</code>, <code>/sign-up</code>, <code>/dashboard</code>).
+            </li>
           </ol>
+        </div>
+        <div className="flex justify-end">
+          <Button variant="outline" asChild>
+            <Link href="/">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Home
+            </Link>
+          </Button>
         </div>
       </div>
     </div>
   );
+}
+
+class ClerkErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return <MissingClerkConfigScreen />;
+    }
+    return this.props.children;
+  }
 }
 
 const clerkAppearance = {
@@ -108,7 +143,7 @@ function SignInPage() {
         fallbackRedirectUrl={`${basePath}/dashboard`}
       />
       <p className="text-xs text-[#526656] text-center max-w-md">
-        Real Farmer & Admin accounts secured via Clerk. Admin privileges are granted only to verified emails configured in server <code>ADMIN_EMAILS</code>.
+        Real Farmer &amp; Admin accounts secured via Clerk. Admin privileges are granted only to verified emails configured in server <code>ADMIN_EMAILS</code>.
       </p>
     </div>
   );
@@ -222,42 +257,44 @@ function ClerkProviderWithRoutes() {
   }
 
   return (
-    <ClerkProvider
-      publishableKey={clerkPubKey}
-      proxyUrl={clerkProxyUrl}
-      appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      localization={{
-        signIn: {
-          start: {
-            title: "Welcome to AgriSmart",
-            subtitle: "Sign in to access your farm dashboard",
+    <ClerkErrorBoundary>
+      <ClerkProvider
+        publishableKey={clerkPubKey}
+        proxyUrl={clerkProxyUrl}
+        appearance={clerkAppearance}
+        signInUrl={`${basePath}/sign-in`}
+        signUpUrl={`${basePath}/sign-up`}
+        localization={{
+          signIn: {
+            start: {
+              title: "Welcome to AgriSmart",
+              subtitle: "Sign in to access your farm dashboard",
+            },
           },
-        },
-        signUp: {
-          start: {
-            title: "Join AgriSmart",
-            subtitle: "Create a farmer account to manage your farms",
+          signUp: {
+            start: {
+              title: "Join AgriSmart",
+              subtitle: "Create a farmer account to manage your farms",
+            },
           },
-        },
-      }}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-    >
-      <QueryClientProvider client={queryClient}>
-        <ClerkApiTokenBridge />
-        <TooltipProvider>
-          <AppRoutes
-            Home={HomeRedirect}
-            SignIn={SignInPage}
-            SignUp={SignUpPage}
-            Protected={ProtectedRoute}
-          />
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ClerkProvider>
+        }}
+        routerPush={(to) => setLocation(stripBase(to))}
+        routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+      >
+        <QueryClientProvider client={queryClient}>
+          <ClerkApiTokenBridge />
+          <TooltipProvider>
+            <AppRoutes
+              Home={HomeRedirect}
+              SignIn={SignInPage}
+              SignUp={SignUpPage}
+              Protected={ProtectedRoute}
+            />
+            <Toaster />
+          </TooltipProvider>
+        </QueryClientProvider>
+      </ClerkProvider>
+    </ClerkErrorBoundary>
   );
 }
 

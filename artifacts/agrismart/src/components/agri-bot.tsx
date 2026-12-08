@@ -211,7 +211,7 @@ export function AgriBot() {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex h-14 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] hover:bg-primary/90"
+        className="flex h-11 sm:h-12 items-center gap-2 rounded-full bg-primary px-4 sm:px-5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] hover:bg-primary/90"
         aria-expanded={open}
         aria-label={open ? 'Close AgriBot' : 'Open AgriBot'}
       >

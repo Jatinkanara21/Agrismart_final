@@ -1,31 +1,38 @@
 import { Link } from "wouter";
-import { Languages } from "lucide-react";
+import { Languages, Tractor } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ArrowRight, Leaf, Sprout, ShieldCheck, BarChart3, CloudSun, Target, Beaker, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AgriBot } from "@/components/agri-bot";
 
 export default function Home() {
-  const { t, toggle } = useT();
+  const { t, toggle, lang } = useT();
   return (
-    <div className="min-h-screen bg-background flex flex-col font-sans selection:bg-primary/20">
+    <div className="min-h-screen bg-background flex flex-col font-sans selection:bg-primary/20 overflow-x-hidden">
       <header className="border-b bg-card/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="container mx-auto px-4 h-12 flex items-center justify-between xl:h-14">
-          <div className="flex items-center gap-2">
+        <div className="container mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center text-primary-foreground">
               <Sprout className="h-5 w-5" />
             </div>
-            <span className="font-bold text-xl tracking-tight text-foreground">AgriSmart</span>
+            <span className="font-bold text-lg sm:text-xl tracking-tight text-foreground">AgriSmart</span>
           </div>
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" onClick={toggle}>
-              <Languages className="mr-1.5 h-4 w-4" />
-              {t('lang.switch')}
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggle}
+              className="px-2 sm:px-3 text-xs sm:text-sm"
+              aria-label="Switch language"
+            >
+              <Languages className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">{t('lang.switch')}</span>
+              <span className="sm:hidden uppercase ml-1">{lang}</span>
             </Button>
-            <Button variant="ghost" asChild>
+            <Button variant="ghost" size="sm" className="px-2.5 sm:px-3 text-xs sm:text-sm" asChild>
               <Link href="/sign-in">{t('home.signin')}</Link>
             </Button>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground" asChild>
+            <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground px-2.5 sm:px-4 text-xs sm:text-sm" asChild>
               <Link href="/sign-up">{t('home.start')}</Link>
             </Button>
           </div>
@@ -36,29 +43,29 @@ export default function Home() {
         {/* Hero Section */}
         <section className="relative overflow-hidden px-4 pt-14 pb-20 sm:pt-16 sm:pb-24 md:pt-18 xl:pt-24 xl:pb-32">
           <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_top_right,var(--color-primary)_0%,transparent_40%)] opacity-[0.05]" />
-          
+
           <div className="container mx-auto max-w-5xl relative z-10 text-center">
-            <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-sm font-medium text-primary mb-6">
-              <Leaf className="mr-2 h-4 w-4" />
-              {t('home.badge')}
+            <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs sm:text-sm font-medium text-primary mb-6">
+              <Leaf className="mr-2 h-4 w-4 shrink-0" />
+              <span>{t('home.badge')}</span>
             </div>
-            
+
             <h1 className="mx-auto mb-8 max-w-4xl text-4xl font-bold leading-none tracking-tight text-foreground sm:text-5xl xl:text-7xl">
               {t('home.title1')}{" "}
               <span className="hero-gradient-text block">{t('home.title2')}</span>
             </h1>
-            
-            <p className="mx-auto mb-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:mb-8 sm:text-lg xl:text-xl">
+
+            <p className="mx-auto mb-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:mb-8 sm:text-lg xl:text-xl">
               {t('home.sub')}
             </p>
-            
+
             <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Button size="lg" className="h-10 px-6 text-sm bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 sm:h-11 sm:px-8 sm:text-base xl:h-14" asChild>
+              <Button size="lg" className="h-11 px-6 text-sm bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 sm:px-8 sm:text-base xl:h-14" asChild>
                 <Link href="/sign-up">
                   {t('home.cta')} <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
-              <Button size="lg" variant="outline" className="h-10 px-6 text-sm border-border hover:bg-accent hover:text-accent-foreground sm:h-11 sm:px-8 sm:text-base xl:h-14" asChild>
+              <Button size="lg" variant="outline" className="h-11 px-6 text-sm border-border hover:bg-accent hover:text-accent-foreground sm:px-8 sm:text-base xl:h-14" asChild>
                 <Link href="/sign-in">
                   {t('home.cta2')}
                 </Link>
@@ -68,71 +75,78 @@ export default function Home() {
         </section>
 
         {/* Features Section */}
-        <section className="py-24 bg-card border-t border-b">
+        <section className="py-20 sm:py-24 bg-card border-t border-b">
           <div className="container mx-auto px-4 max-w-6xl">
-            <div className="text-center mb-16">
+            <div className="text-center mb-14">
               <h2 className="text-3xl md:text-4xl font-bold mb-4">Everything you need to grow better.</h2>
               <p className="text-lg text-muted-foreground">Data-driven tools designed specifically for the challenges of modern agriculture.</p>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
                 {
+                  title: "Farm & Harvest Records",
+                  desc: "Manage plots, soils, sowing dates, and actual harvest profit across Gujarat and India.",
+                  icon: Tractor,
+                  color: "text-emerald-700",
+                  bg: "bg-emerald-700/10"
+                },
+                {
                   title: "Crop & Yield Advisor",
-                  desc: "Evaluate Kharif, Rabi & Zaid crops for Gujarat & Indian soils and estimate harvest yield ranges with transparent uncertainty.",
+                  desc: "Evaluate Kharif, Rabi & Zaid crops and estimate harvest yield ranges with transparent uncertainty.",
                   icon: Target,
                   color: "text-blue-600",
                   bg: "bg-blue-600/10"
                 },
                 {
-                  title: "Expense & Profit Tracking",
-                  desc: "Monitor costs for seeds, fertilizers, labor, and irrigation with clear category breakdowns and PDF exports.",
+                  title: "Expense & PDF Reports",
+                  desc: "Monitor costs for seeds, fertilizers, labor, and irrigation with category charts and PDF exports.",
                   icon: BarChart3,
                   color: "text-amber-600",
                   bg: "bg-amber-600/10"
                 },
                 {
                   title: "Leaf Disease Detection",
-                  desc: "Upload a leaf photo for verified external vision model analysis when configured on the backend. Never fakes AI diagnoses.",
+                  desc: "Upload a leaf photo for verified external vision model analysis when configured on the backend.",
                   icon: ShieldCheck,
                   color: "text-red-600",
                   bg: "bg-red-600/10"
                 },
                 {
-                  title: "Fertilizer Recommendations",
-                  desc: "Enter soil readings to receive rule-based NPK guidance. Confirm dosage with a current soil test and local agricultural expert.",
+                  title: "Fertilizer Guidance",
+                  desc: "Enter Soil Health Card NPK & pH values to receive rule-based nutrient and dosage guidance.",
                   icon: Beaker,
                   color: "text-green-600",
                   bg: "bg-green-600/10"
                 },
                 {
-                  title: "Gujarat & India Mandi Analysis",
-                  desc: "View official live AGMARKNET / data.gov.in market prices and import verified CSV archives for 7/15/30-day trend forecasts.",
+                  title: "Gujarat Mandi Prices",
+                  desc: "View official live AGMARKNET / data.gov.in prices and import verified CSV archives for 7/15/30-day forecasts.",
                   icon: TrendingUp,
                   color: "text-purple-600",
                   bg: "bg-purple-600/10"
                 },
                 {
-                  title: "Hyperlocal Weather & Alerts",
-                  desc: "7-day Open-Meteo forecasts for Gujarat & India districts alongside spraying-window checks and farming alerts.",
+                  title: "Hyperlocal Weather",
+                  desc: "7-day Open-Meteo forecasts for Gujarat & India districts with spraying-window and rainfall alerts.",
                   icon: CloudSun,
                   color: "text-sky-600",
                   bg: "bg-sky-600/10"
                 },
                 {
                   title: "Trilingual AgriBot",
-                  desc: "Friendly farmer help in English, हिंदी (Hindi), and ગુજરાતી (Gujarati) with safe built-in fallback when AI services are offline.",
+                  desc: "Friendly farmer help in English, हिंदी (Hindi), and ગુજરાતી (Gujarati) with safe offline fallback.",
                   icon: Sprout,
                   color: "text-emerald-600",
                   bg: "bg-emerald-600/10"
                 }
               ].map((feature, i) => (
                 <div key={i} className="p-6 rounded-2xl border bg-background hover-elevate transition-all duration-300">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-6 ${feature.bg} ${feature.color}`}>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5 ${feature.bg} ${feature.color}`}>
                     <feature.icon className="w-6 h-6" />
                   </div>
-                  <h3 className="text-xl font-bold mb-3">{feature.title}</h3>
-                  <p className="text-muted-foreground leading-relaxed">
+                  <h3 className="text-lg font-bold mb-2">{feature.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {feature.desc}
                   </p>
                 </div>
@@ -140,9 +154,9 @@ export default function Home() {
             </div>
           </div>
         </section>
-        
+
         {/* CTA */}
-        <section className="py-24 bg-primary text-primary-foreground text-center px-4 relative overflow-hidden">
+        <section className="py-20 sm:py-24 bg-primary text-primary-foreground text-center px-4 relative overflow-hidden">
           <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.1)_0%,transparent_60%)]" />
           <div className="container mx-auto max-w-3xl relative z-10">
             <h2 className="text-3xl md:text-5xl font-bold mb-6">Ready to transform your farm?</h2>
@@ -155,8 +169,8 @@ export default function Home() {
           </div>
         </section>
       </main>
-      
-      <footer className="py-8 text-center text-sm text-muted-foreground border-t bg-card">
+
+      <footer className="pt-8 pb-24 sm:pb-10 text-center text-sm text-muted-foreground border-t bg-card">
         <p>© {new Date().getFullYear()} AgriSmart. All rights reserved.</p>
       </footer>
       <AgriBot />
