@@ -16,11 +16,23 @@ import {
 } from '@workspace/api-zod';
 import {
   analyzeImageForDisease,
+  buildFallbackWeatherForecast,
+  buildMandiForecasts,
   buildWeatherForecast,
+  compareMandiMarkets,
+  generateDemoMandiHistory,
+  getOfflineAgriBotReply,
+  openMeteoGeocodeUrl,
   openMeteoUrl,
+  parseMandiCsv,
+  predictCropYield,
+  recommendCrops,
   recommendFertilizer,
   toDateString,
   toOptionalDateString,
+  type AgriBotLang,
+  type CropSeason,
+  type IrrigationAvailability,
   type OpenMeteoResponse,
 } from '@workspace/agri-core';
 import { loadDb, nextId, saveDb, type DemoDb } from './db';
@@ -102,9 +114,12 @@ route('PUT', '/me', ({ db, userId, body }) => {
   const user = db.users.find((u) => u.id === userId);
   if (!user) return fail(404, 'User not found');
   const { name, phone, state } = (body ?? {}) as { name?: string; phone?: string; state?: string };
-  if (name !== undefined) user.name = name;
-  if (phone !== undefined) user.phone = phone;
-  if (state !== undefined) user.state = state;
+  if (name !== undefined && (!name.trim() || name.trim().length > 120)) {
+    return fail(400, 'Name must be 1–120 characters');
+  }
+  if (name !== undefined) user.name = name.trim();
+  if (phone !== undefined) user.phone = phone.trim();
+  if (state !== undefined) user.state = state.trim();
   saveDb(db);
   return ok(user);
 });
@@ -333,6 +348,7 @@ route('POST', '/disease-detections', (ctx) => {
     cropId: cropId ?? null,
     imageUrl: imageBase64.startsWith('data:') ? imageBase64 : `data:image/jpeg;base64,${imageBase64}`,
     ...analysis,
+    analysisSource: 'colour_heuristic',
     createdAt: new Date().toISOString(),
   };
   ctx.db.detections.push(detection);
@@ -392,7 +408,7 @@ route('GET', '/fertilizer-recommendations/:id', (ctx) => {
 
 // Market prices. The real feed (data.gov.in) needs a private API key, which
 // must never be shipped inside a public static site. Like the real server
-// when the key is missing, we show no prices rather than invent any.
+// when the key is missing, we show no live prices rather than invent any.
 route('GET', '/market-prices', () =>
   ok({
     status: 'unavailable',
@@ -400,12 +416,146 @@ route('GET', '/market-prices', () =>
     sourceUrl: MARKET_PRICE_SOURCE_URL,
     retrievedAt: null,
     message:
-      'Live mandi prices are not available in the static GitHub Pages demo: the official data.gov.in feed needs a private API key, which cannot be stored safely in a public website. Run the API server with DATA_GOV_IN_API_KEY set to see real prices. No prices are shown.',
+      'Live official mandi prices are unavailable in the static GitHub Pages demo because data.gov.in requires a private server-side API key. Use the Demo Dataset & Forecast tab below (marked DEMO / SIMULATED) or import an AGMARKNET CSV.',
     records: [],
   }),
 );
 
+route('GET', '/market-prices/demo', ({ query }) => {
+  const demoRows = generateDemoMandiHistory();
+  const filters = {
+    crop: query.crop,
+    state: query.state,
+    district: query.district,
+    market: query.market,
+    date: query.date,
+  };
+  return ok({
+    isDemo: true,
+    label: 'DEMO / SIMULATED',
+    disclaimer:
+      'Synthetic Gujarat & India APMC sample dataset for testing charts and statistical trend forecasts. Not official government market prices.',
+    totalRecords: demoRows.length,
+    records: demoRows,
+    forecasts: buildMandiForecasts(demoRows, filters),
+    comparisons: compareMandiMarkets(demoRows, filters),
+  });
+});
+
+route('POST', '/market-prices/forecast', ({ body }) => {
+  const payload = (body ?? {}) as {
+    csv?: string;
+    crop?: string;
+    state?: string;
+    district?: string;
+    market?: string;
+    includeDemo?: boolean;
+  };
+  try {
+    const csvParsed = payload.csv ? parseMandiCsv(payload.csv) : { rows: [], errors: 0 };
+    const demoRows = payload.includeDemo ? generateDemoMandiHistory() : [];
+    const filters = {
+      crop: payload.crop,
+      state: payload.state,
+      district: payload.district,
+      market: payload.market,
+    };
+    return ok({
+      importedRows: csvParsed.rows.length,
+      rejectedRows: csvParsed.errors,
+      forecasts: [
+        ...(csvParsed.rows.length > 0 ? buildMandiForecasts(csvParsed.rows, filters) : []),
+        ...(demoRows.length > 0 ? buildMandiForecasts(demoRows, filters) : []),
+      ],
+      comparisons: [
+        ...(csvParsed.rows.length > 0 ? compareMandiMarkets(csvParsed.rows, filters) : []),
+        ...(demoRows.length > 0 ? compareMandiMarkets(demoRows, filters) : []),
+      ],
+      methodology:
+        'Statistical trend + 7-day/14-day moving average + damped 7/15/30-day extrapolation with holdout backtest. Estimates only.',
+    });
+  } catch (err) {
+    return fail(400, err instanceof Error ? err.message : 'Invalid mandi CSV data');
+  }
+});
+
+// Crop Recommendation, Yield Prediction, AgriBot & Advisories
+route('POST', '/crop-recommendations', ({ body }) => {
+  const b = (body ?? {}) as Record<string, unknown>;
+  if (!b.state || !b.soilType || !b.season || !b.irrigation) {
+    return fail(400, 'state, soilType, season, and irrigation are required');
+  }
+  return ok(
+    recommendCrops({
+      state: String(b.state),
+      district: typeof b.district === 'string' ? b.district : undefined,
+      soilType: String(b.soilType),
+      season: b.season as CropSeason,
+      irrigation: b.irrigation as IrrigationAvailability,
+      nitrogen: typeof b.nitrogen === 'number' ? b.nitrogen : undefined,
+      phosphorus: typeof b.phosphorus === 'number' ? b.phosphorus : undefined,
+      potassium: typeof b.potassium === 'number' ? b.potassium : undefined,
+      ph: typeof b.ph === 'number' ? b.ph : undefined,
+      temperatureC: typeof b.temperatureC === 'number' ? b.temperatureC : undefined,
+      rainfallMm: typeof b.rainfallMm === 'number' ? b.rainfallMm : undefined,
+    }),
+  );
+});
+
+route('POST', '/yield-predictions', ({ body }) => {
+  const b = (body ?? {}) as Record<string, unknown>;
+  if (!b.cropName || typeof b.areaAcres !== 'number' || b.areaAcres <= 0 || !b.soilType) {
+    return fail(400, 'cropName, positive areaAcres, and soilType are required');
+  }
+  return ok(
+    predictCropYield({
+      cropName: String(b.cropName),
+      areaAcres: b.areaAcres,
+      soilType: String(b.soilType),
+      irrigation: (b.irrigation as IrrigationAvailability) ?? 'canal_borewell',
+      nutrientLevel: (b.nutrientLevel as 'low' | 'balanced' | 'high') ?? 'balanced',
+      weatherOutlook: (b.weatherOutlook as 'favorable' | 'dry_stress' | 'excess_rain') ?? 'favorable',
+      seedPractice: (b.seedPractice as 'standard' | 'improved_certified') ?? 'standard',
+      expectedPricePerQuintal:
+        typeof b.expectedPricePerQuintal === 'number' ? b.expectedPricePerQuintal : undefined,
+    }),
+  );
+});
+
+route('POST', '/chat', ({ body }) => {
+  const b = (body ?? {}) as { message?: string; language?: AgriBotLang };
+  if (!b.message || !b.message.trim()) {
+    return fail(400, 'message is required');
+  }
+  return ok(getOfflineAgriBotReply(b.message, b.language));
+});
+
+route('GET', '/advisories', ({ db }) => ok(db.advisories ?? []));
+
 // Weather: Open-Meteo allows direct browser requests, so this one is live.
+route('GET', '/weather/geocode', async (ctx) => {
+  const q = ctx.query.q?.trim();
+  if (!q || q.length < 2) return fail(400, 'Query must be at least 2 characters');
+  try {
+    const response = await fetch(openMeteoGeocodeUrl(q), { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = (await response.json()) as {
+      results?: Array<{ name: string; admin1?: string; admin2?: string; latitude: number; longitude: number }>;
+    };
+    return ok({
+      results: (data.results ?? []).map((item) => ({
+        name: item.name,
+        district: item.admin2 ?? item.name,
+        state: item.admin1 ?? 'India',
+        lat: item.latitude,
+        lon: item.longitude,
+      })),
+    });
+  } catch {
+    return fail(502, 'Could not search locations right now');
+  }
+});
+
 route('GET', '/weather', async (ctx) => {
   const parsed = GetWeatherQueryParams.safeParse(ctx.query);
   if (!parsed.success) return fail(400, parsed.error.message);
@@ -418,7 +568,14 @@ route('GET', '/weather', async (ctx) => {
     const data = (await response.json()) as OpenMeteoResponse;
     return ok(buildWeatherForecast(data, latitude, longitude, location));
   } catch {
-    return fail(502, 'Could not fetch weather data');
+    return ok(
+      buildFallbackWeatherForecast(
+        latitude,
+        longitude,
+        location,
+        'Open-Meteo weather service is unreachable from this browser. Displaying clearly marked fallback sample forecast.',
+      ),
+    );
   }
 });
 
@@ -519,6 +676,77 @@ route(
       createdAt: user.createdAt,
       farmsCount: ctx.db.farms.filter((f) => f.userId === user.id).length,
     });
+  },
+  { admin: true },
+);
+
+route(
+  'GET',
+  '/admin/status',
+  ({ db }) =>
+    ok({
+      checkedAt: new Date().toISOString(),
+      database: 'demo_localStorage',
+      stats: {
+        users: db.users.length,
+        farms: db.farms.length,
+        crops: db.crops.length,
+      },
+      integrations: {
+        clerkAuthConfigured: false,
+        dataGovInConfigured: false,
+        diseaseInferenceConfigured: false,
+        aiChatConfigured: false,
+        openMeteoWeather: 'keyless_public_api',
+      },
+      recentErrorCount: 0,
+    }),
+  { admin: true },
+);
+
+route('GET', '/admin/errors', () => ok([]), { admin: true });
+
+route('GET', '/admin/advisories', ({ db }) => ok(db.advisories ?? []), { admin: true });
+
+route(
+  'POST',
+  '/admin/advisories',
+  ({ db, body, userId }) => {
+    const b = (body ?? {}) as { title?: string; message?: string; region?: string; severity?: 'info' | 'warning' | 'urgent' };
+    if (!b.title?.trim() || !b.message?.trim()) {
+      return fail(400, 'title and message are required');
+    }
+    const actor = db.users.find((u) => u.id === userId)?.email ?? 'demo_admin';
+    if (!db.advisories) db.advisories = [];
+    if (!db.seq.advisories) db.seq.advisories = db.advisories.length;
+    const item = {
+      id: nextId(db, 'advisories'),
+      title: b.title.trim(),
+      message: b.message.trim(),
+      region: b.region?.trim() || 'Gujarat',
+      severity: b.severity ?? 'info',
+      createdAt: new Date().toISOString(),
+      createdBy: actor,
+    };
+    db.advisories.unshift(item);
+    saveDb(db);
+    return ok(item, 201);
+  },
+  { admin: true },
+);
+
+route(
+  'DELETE',
+  '/admin/advisories/:id',
+  (ctx) => {
+    const id = idParam(ctx);
+    const list = ctx.db.advisories ?? [];
+    const idx = list.findIndex((a) => a.id === id);
+    if (idx < 0) return fail(404, 'Advisory not found');
+    list.splice(idx, 1);
+    ctx.db.advisories = list;
+    saveDb(ctx.db);
+    return noContent();
   },
   { admin: true },
 );

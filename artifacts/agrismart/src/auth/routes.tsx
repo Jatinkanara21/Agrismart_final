@@ -6,6 +6,8 @@ import Dashboard from '@/pages/dashboard';
 import Farms from '@/pages/farms';
 import FarmDetail from '@/pages/farm-detail';
 import CropDetail from '@/pages/crop-detail';
+import CropRecommendation from '@/pages/crop-recommendation';
+import YieldPrediction from '@/pages/yield-prediction';
 import Expenses from '@/pages/expenses';
 import DiseaseDetection from '@/pages/disease-detection';
 import Fertilizer from '@/pages/fertilizer';
@@ -35,6 +37,8 @@ export function AppRoutes({ Home, SignIn, SignUp, Protected }: RouteSlots) {
       <Route path="/farms"><Protected component={Farms} /></Route>
       <Route path="/farms/:id"><Protected component={FarmDetail} /></Route>
       <Route path="/crops/:id"><Protected component={CropDetail} /></Route>
+      <Route path="/crop-recommendation"><Protected component={CropRecommendation} /></Route>
+      <Route path="/yield-prediction"><Protected component={YieldPrediction} /></Route>
       <Route path="/expenses"><Protected component={Expenses} /></Route>
       <Route path="/disease-detection"><Protected component={DiseaseDetection} /></Route>
       <Route path="/fertilizer"><Protected component={Fertilizer} /></Route>

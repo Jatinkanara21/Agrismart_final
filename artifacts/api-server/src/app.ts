@@ -1,10 +1,11 @@
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import cookieParser from "cookie-parser";
 import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
 import { logger } from "./lib/logger";
+import { recordServiceError } from "./lib/telemetry";
 import {
   CLERK_PROXY_PATH,
   clerkProxyMiddleware,
@@ -51,5 +52,20 @@ app.use(
 );
 
 app.use("/api", router);
+
+app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  const message = err instanceof Error ? err.message : "Internal server error";
+  logger.error({ err, path: req.originalUrl }, "Unhandled API error");
+  recordServiceError({
+    service: "Express API",
+    method: req.method,
+    path: req.originalUrl,
+    statusCode: 500,
+    message,
+  });
+  if (!res.headersSent) {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 
 export default app;

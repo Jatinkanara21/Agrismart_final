@@ -10,6 +10,7 @@ import marketPricesRouter from "./market-prices";
 import weatherRouter from "./weather";
 import dashboardRouter from "./dashboard";
 import adminRouter from "./admin";
+import advisoryRouter from "./advisory";
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use(marketPricesRouter);
 router.use(weatherRouter);
 router.use(dashboardRouter);
 router.use(adminRouter);
+router.use(advisoryRouter);
 
 export default router;

@@ -7,12 +7,15 @@ export const marketPricesTable = pgTable("market_prices", {
   cropName: text("crop_name").notNull(),
   variety: text("variety"),
   state: text("state").notNull(),
+  district: text("district"),
   market: text("market").notNull(),
   minPrice: real("min_price").notNull(),
   maxPrice: real("max_price").notNull(),
   modalPrice: real("modal_price").notNull(),
-  unit: text("unit").notNull().default("Quintal"),
+  unit: text("unit").notNull().default("INR per quintal"),
   date: date("date", { mode: "string" }).notNull(),
+  source: text("source").notNull().default("Verified CSV Import"),
+  isDemo: text("is_demo").notNull().default("false"),
 });
 
 export const insertMarketPriceSchema = createInsertSchema(marketPricesTable).omit({ id: true });

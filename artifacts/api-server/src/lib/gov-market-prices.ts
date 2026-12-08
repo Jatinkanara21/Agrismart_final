@@ -19,9 +19,10 @@ type SourceRecord = {
   modal_price?: unknown;
 };
 
-type PriceFilters = {
+export type PriceFilters = {
   crop?: string;
   state?: string;
+  district?: string;
   market?: string;
   date?: string;
 };
@@ -161,7 +162,6 @@ function toOfficialMarketPrice(record: SourceRecord): ParsedMarketPrice | null {
     state,
     district,
     market,
-    // Grouping later will select the earliest and latest actual modal reports.
     originalMarketPrice: modalPrice,
     originalMarketDate: marketDate,
     currentPrice: modalPrice,
@@ -218,7 +218,7 @@ export async function fetchOfficialMarketPrices(
   const apiKey = process.env.DATA_GOV_IN_API_KEY;
   if (!apiKey) {
     return unavailable(
-      "Official mandi prices are unavailable because the data.gov.in feed is not configured. No prices are shown.",
+      "Official mandi prices are unavailable because DATA_GOV_IN_API_KEY is not configured on the backend server. Use the Demo / Imported CSV analysis tabs or configure the server key.",
     );
   }
 
@@ -227,6 +227,10 @@ export async function fetchOfficialMarketPrices(
   url.searchParams.set("format", "json");
   url.searchParams.set("limit", "1000");
   url.searchParams.set("sort[desc]", "arrival_date");
+  if (filters.state?.trim()) url.searchParams.set("filters[state]", filters.state.trim());
+  if (filters.district?.trim()) url.searchParams.set("filters[district]", filters.district.trim());
+  if (filters.crop?.trim()) url.searchParams.set("filters[commodity]", filters.crop.trim());
+  if (filters.market?.trim()) url.searchParams.set("filters[market]", filters.market.trim());
 
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
@@ -268,14 +272,14 @@ export async function fetchOfficialMarketPrices(
       };
     }
 
-    const filteredRecords = recentRecords
-      .filter(
-        (record) =>
-          matches(record.cropName, filters.crop) &&
-          matches(record.state, filters.state) &&
-          matches(record.market, filters.market) &&
-          (!filters.date || record.marketDate === filters.date),
-      );
+    const filteredRecords = recentRecords.filter(
+      (record) =>
+        matches(record.cropName, filters.crop) &&
+        matches(record.state, filters.state) &&
+        matches(record.district, filters.district) &&
+        matches(record.market, filters.market) &&
+        (!filters.date || record.marketDate === filters.date),
+    );
     const records = groupByMarketItem(filteredRecords).slice(0, MAX_RECORDS);
 
     return {
@@ -285,13 +289,13 @@ export async function fetchOfficialMarketPrices(
       retrievedAt,
       message:
         records.length > 0
-          ? "Original and current prices are source-reported modal prices: the earliest and latest reports available in the last 7 days. If only one report exists, both values are from that report. The source does not provide a time of day."
-          : "No recent official reports match these filters. No prices are shown.",
+          ? "Official modal, min, and max prices from data.gov.in / AGMARKNET (latest 7-day window). Note: data.gov.in provides daily arrival dates without intraday time-of-day; historical multi-month archives require CSV import."
+          : "No recent official reports match these filters. Try clearing filters or importing historical CSV data.",
       records,
     };
   } catch {
     return unavailable(
-      "The official mandi feed could not be reached. No prices are shown until current source data is available.",
+      "The official mandi feed could not be reached. No live prices are shown until current source data is available.",
     );
   }
 }

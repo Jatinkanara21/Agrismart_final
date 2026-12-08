@@ -85,7 +85,11 @@ router.put("/farms/:id", requireDbUser, async (req, res): Promise<void> => {
     res.status(404).json({ error: "Farm not found" });
     return;
   }
-  res.json({ ...farm, cropsCount: 0 });
+  const [{ count: cropsCount }] = await db
+    .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
+    .from(cropsTable)
+    .where(eq(cropsTable.farmId, farm.id));
+  res.json({ ...farm, cropsCount: cropsCount ?? 0 });
 });
 
 router.delete("/farms/:id", requireDbUser, async (req, res): Promise<void> => {

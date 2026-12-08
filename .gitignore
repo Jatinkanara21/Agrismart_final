@@ -17,6 +17,7 @@ node_modules
 
 # Secrets and credential material
 .env*
+!.env.example
 *.pem
 *.key
 *.p12

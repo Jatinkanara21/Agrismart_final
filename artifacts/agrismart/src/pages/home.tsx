@@ -78,22 +78,22 @@ export default function Home() {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
               {[
                 {
-                  title: "Crop Management",
-                  desc: "Track planting dates, harvest expectations, and yields for all your active fields.",
+                  title: "Crop & Yield Advisor",
+                  desc: "Evaluate Kharif, Rabi & Zaid crops for Gujarat & Indian soils and estimate harvest yield ranges with transparent uncertainty.",
                   icon: Target,
                   color: "text-blue-600",
                   bg: "bg-blue-600/10"
                 },
                 {
-                  title: "Expense Tracking",
-                  desc: "Monitor costs for seeds, fertilizers, labor, and irrigation with clear category breakdowns.",
+                  title: "Expense & Profit Tracking",
+                  desc: "Monitor costs for seeds, fertilizers, labor, and irrigation with clear category breakdowns and PDF exports.",
                   icon: BarChart3,
                   color: "text-amber-600",
                   bg: "bg-amber-600/10"
                 },
                 {
-                  title: "Disease Detection",
-                  desc: "Upload a leaf photo for a basic colour-pattern screening and general care suggestions. It is not a diagnosis.",
+                  title: "Leaf Disease Screening",
+                  desc: "Upload a leaf photo for external vision inference (when configured) or honest colour-pattern screening. Never fakes AI diagnosis.",
                   icon: ShieldCheck,
                   color: "text-red-600",
                   bg: "bg-red-600/10"
@@ -106,22 +106,22 @@ export default function Home() {
                   bg: "bg-green-600/10"
                 },
                 {
-                  title: "Mandi Price Updates",
-                  desc: "Official mandi prices when the secure server feed is configured; unavailable in the public static demo.",
+                  title: "Gujarat & India Mandi Analysis",
+                  desc: "Explore DEMO / SIMULATED APMC trends, import AGMARKNET CSVs, compute 7/15/30-day forecasts, and view official live prices when configured.",
                   icon: TrendingUp,
                   color: "text-purple-600",
                   bg: "bg-purple-600/10"
                 },
                 {
-                  title: "Hyperlocal Weather",
-                  desc: "7-day daily forecasts alongside farming-specific advice based on upcoming conditions.",
+                  title: "Hyperlocal Weather & Alerts",
+                  desc: "7-day Open-Meteo forecasts for Gujarat & India districts alongside spraying-window checks and farming alerts.",
                   icon: CloudSun,
                   color: "text-sky-600",
                   bg: "bg-sky-600/10"
                 },
                 {
-                  title: "AgriBot Offline Help",
-                  desc: "Get friendly help using AgriSmart in English or Gujarati. The built-in guide works without an AI API key.",
+                  title: "Trilingual AgriBot",
+                  desc: "Friendly farmer help in English, हिंदी (Hindi), and ગુજરાતી (Gujarati) with safe built-in fallback when AI services are offline.",
                   icon: Sprout,
                   color: "text-emerald-600",
                   bg: "bg-emerald-600/10"

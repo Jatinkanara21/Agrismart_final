@@ -1,21 +1,23 @@
 import { useState } from 'react';
-import { 
-  useListDiseaseDetections, 
+import {
+  useListDiseaseDetections,
   useCreateDiseaseDetection,
   useListFarms,
   useListCrops,
   getListCropsQueryKey,
-  getListDiseaseDetectionsQueryKey
+  getListDiseaseDetectionsQueryKey,
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { 
-  Upload, 
-  Leaf, 
-  ShieldCheck, 
-  ShieldAlert, 
+import {
+  Upload,
+  Leaf,
+  ShieldCheck,
+  ShieldAlert,
   Image as ImageIcon,
-  Activity
+  Activity,
+  Camera,
+  AlertTriangle,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,11 +28,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
-/**
- * Shrinks the photo to at most 800px on its longest side and re-encodes it as
- * JPEG. Phone photos are several MB; this keeps uploads fast and the scan
- * history small while leaving plenty of detail for a leaf.
- */
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
 function downscaleImage(file: File, maxSize = 800, quality = 0.8): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -60,41 +60,53 @@ function downscaleImage(file: File, maxSize = 800, quality = 0.8): Promise<strin
 export default function DiseaseDetection() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+
   const { data: farms } = useListFarms();
   const { data: history, isLoading: historyLoading } = useListDiseaseDetections();
   const createDetection = useCreateDiseaseDetection();
 
   const [selectedFarm, setSelectedFarm] = useState<string>('');
-  const [selectedCrop, setSelectedCrop] = useState<string>('');
+  const [selectedCrop, setSelectedCrop] = useState<string>('none');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
+  const [validationError, setValidationError] = useState<string>('');
 
-  // Load crops for selected farm
   const { data: crops } = useListCrops(
-    Number(selectedFarm), 
-    { query: { enabled: !!selectedFarm, queryKey: getListCropsQueryKey(Number(selectedFarm)) } }
+    Number(selectedFarm),
+    { query: { enabled: !!selectedFarm, queryKey: getListCropsQueryKey(Number(selectedFarm)) } },
   );
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setValidationError('');
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast({ title: 'Image too large. Maximum size is 5MB.', variant: 'destructive' });
-        return;
-      }
+    if (!file) return;
 
-      const previewUrl = URL.createObjectURL(file);
-      setImagePreview(previewUrl);
-
-      downscaleImage(file)
-        .then(setImageBase64)
-        .catch(() => {
-          toast({ title: 'Could not read that image. Try a JPG or PNG.', variant: 'destructive' });
-          setImagePreview(null);
-        });
+    if (!ALLOWED_MIME_TYPES.has(file.type.toLowerCase())) {
+      const msg = 'Unsupported file type. Please upload a JPEG, PNG, or WebP leaf photo.';
+      setValidationError(msg);
+      toast({ title: msg, variant: 'destructive' });
+      return;
     }
+
+    if (file.size > MAX_FILE_BYTES) {
+      const msg = 'Image too large. Maximum allowed file size is 5 MB.';
+      setValidationError(msg);
+      toast({ title: msg, variant: 'destructive' });
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    setImagePreview(previewUrl);
+
+    downscaleImage(file)
+      .then(setImageBase64)
+      .catch(() => {
+        const msg = 'Could not decode that image. Try another JPEG, PNG, or WebP file.';
+        setValidationError(msg);
+        toast({ title: msg, variant: 'destructive' });
+        setImagePreview(null);
+      });
   };
 
   const handleAnalyze = () => {
@@ -103,38 +115,40 @@ export default function DiseaseDetection() {
       return;
     }
     if (!imageBase64) {
-      toast({ title: 'Please upload an image', variant: 'destructive' });
+      toast({ title: 'Please upload a leaf image', variant: 'destructive' });
       return;
     }
 
     setAnalyzing(true);
-    
-    // Short pause so the "Analyzing" state is visible
-    setTimeout(() => {
-      createDetection.mutate(
-        {
-          data: {
-            farmId: Number(selectedFarm),
-            cropId: selectedCrop ? Number(selectedCrop) : undefined,
-            imageBase64: imageBase64
-          }
+    const cropId = selectedCrop && selectedCrop !== 'none' ? Number(selectedCrop) : undefined;
+
+    createDetection.mutate(
+      {
+        data: {
+          farmId: Number(selectedFarm),
+          cropId,
+          imageBase64,
         },
-        {
-          onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: getListDiseaseDetectionsQueryKey() });
-            toast({ title: 'Analysis complete!' });
-            setImagePreview(null);
-            setImageBase64(null);
-            setAnalyzing(false);
-          },
-          onError: (error) => {
-            const reason = (error as { data?: { error?: string } }).data?.error;
-            toast({ title: 'Analysis failed', description: reason, variant: 'destructive' });
-            setAnalyzing(false);
-          }
-        }
-      );
-    }, 1500);
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListDiseaseDetectionsQueryKey() });
+          toast({ title: 'Leaf scan recorded!' });
+          setImagePreview(null);
+          setImageBase64(null);
+          setAnalyzing(false);
+        },
+        onError: (error) => {
+          const reason = (error as { data?: { error?: string } }).data?.error;
+          toast({
+            title: 'Analysis failed',
+            description: reason ?? 'Could not analyze this image.',
+            variant: 'destructive',
+          });
+          setAnalyzing(false);
+        },
+      },
+    );
   };
 
   const getScoreColor = (score: number) => {
@@ -148,21 +162,36 @@ export default function DiseaseDetection() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
           <Leaf className="h-8 w-8 text-primary" />
-          Disease Detection
+          Plant Disease Screening
         </h1>
-        <p className="text-muted-foreground mt-1">Upload a close-up leaf photo for a colour-based screening. This is not a trained AI diagnosis; confirm suspected disease with an agricultural expert before treatment.</p>
+        <p className="text-muted-foreground mt-1">
+          Upload a close-up leaf photo (JPEG, PNG, or WebP up to 5 MB). When an external vision inference endpoint is configured on the server, AgriSmart uses it; otherwise it performs a local colour-pattern screening heuristic (clearly labeled — never claimed as a trained AI model).
+        </p>
+      </div>
+
+      <div className="flex items-start gap-3 rounded-lg border border-amber-300/70 bg-amber-50/70 p-3 text-xs text-amber-950">
+        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
+        <span>
+          <strong>Honest Screening Notice:</strong> Colour-pattern screening is an early visual aid only, not a trained neural pathology model or laboratory diagnosis. Confirm suspected disease with your local Krishi Vigyan Kendra (KVK) before applying fungicides or pesticides.
+        </span>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-1 h-fit">
           <CardHeader>
-            <CardTitle>New Scan</CardTitle>
-            <CardDescription>Select location and upload a clear photo of the affected leaf.</CardDescription>
+            <CardTitle>New Leaf Scan</CardTitle>
+            <CardDescription>Select your farm and upload or capture a clear photo of a single leaf.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>Farm *</Label>
-              <Select value={selectedFarm} onValueChange={setSelectedFarm}>
+              <Select
+                value={selectedFarm}
+                onValueChange={(v) => {
+                  setSelectedFarm(v);
+                  setSelectedCrop('none');
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select farm" />
                 </SelectTrigger>
@@ -182,7 +211,7 @@ export default function DiseaseDetection() {
                     <SelectValue placeholder="Select crop" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Unknown / Not Listed</SelectItem>
+                    <SelectItem value="none">Unknown / Not Listed</SelectItem>
                     {crops.map((crop) => (
                       <SelectItem key={crop.id} value={crop.id.toString()}>{crop.name}</SelectItem>
                     ))}
@@ -198,8 +227,14 @@ export default function DiseaseDetection() {
                   {imagePreview ? (
                     <div className="relative">
                       <img src={imagePreview} alt="Preview" className="mx-auto h-40 object-cover rounded-md shadow-sm" />
-                      <button 
-                        onClick={() => { setImagePreview(null); setImageBase64(null); }}
+                      <button
+                        type="button"
+                        aria-label="Remove selected image"
+                        onClick={() => {
+                          setImagePreview(null);
+                          setImageBase64(null);
+                          setValidationError('');
+                        }}
                         className="absolute -top-2 -right-2 bg-destructive text-white rounded-full p-1 shadow-sm"
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -208,32 +243,57 @@ export default function DiseaseDetection() {
                   ) : (
                     <>
                       <ImageIcon className="mx-auto h-12 w-12 text-muted-foreground/50" aria-hidden="true" />
-                      <div className="mt-4 flex text-sm leading-6 text-muted-foreground justify-center">
+                      <div className="mt-4 flex flex-wrap gap-3 text-sm leading-6 text-muted-foreground justify-center">
                         <label
                           htmlFor="file-upload"
-                          className="relative cursor-pointer rounded-md bg-background font-semibold text-primary focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 hover:text-primary/80"
+                          className="cursor-pointer rounded-md bg-primary/10 px-3 py-1.5 font-semibold text-primary hover:bg-primary/20"
                         >
-                          <span>Upload a file</span>
-                          <input id="file-upload" name="file-upload" type="file" accept="image/*" className="sr-only" onChange={handleImageChange} />
+                          <span>Upload Photo</span>
+                          <input
+                            id="file-upload"
+                            name="file-upload"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            onChange={handleImageChange}
+                          />
+                        </label>
+                        <label
+                          htmlFor="camera-capture"
+                          className="cursor-pointer inline-flex items-center gap-1 rounded-md border px-3 py-1.5 font-medium text-foreground hover:bg-muted"
+                        >
+                          <Camera className="h-4 w-4" />
+                          <span>Camera</span>
+                          <input
+                            id="camera-capture"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            capture="environment"
+                            className="sr-only"
+                            onChange={handleImageChange}
+                          />
                         </label>
                       </div>
-                      <p className="text-xs leading-5 text-muted-foreground mt-2">PNG, JPG up to 5MB</p>
+                      <p className="text-xs leading-5 text-muted-foreground mt-2">JPEG, PNG, or WebP up to 5 MB</p>
                     </>
                   )}
                 </div>
               </div>
+              {validationError && (
+                <p className="text-xs text-destructive" role="alert">{validationError}</p>
+              )}
             </div>
 
-            <Button 
-              className="w-full mt-4" 
+            <Button
+              className="w-full mt-4"
               size="lg"
               disabled={!selectedFarm || !imageBase64 || analyzing}
               onClick={handleAnalyze}
             >
               {analyzing ? (
-                <><Activity className="h-5 w-5 mr-2 animate-pulse" /> Analyzing Image...</>
+                <><Activity className="h-5 w-5 mr-2 animate-pulse" /> Screening Leaf...</>
               ) : (
-                <><Upload className="h-5 w-5 mr-2" /> Analyze Scan</>
+                <><Upload className="h-5 w-5 mr-2" /> Run Leaf Screening</>
               )}
             </Button>
           </CardContent>
@@ -241,10 +301,10 @@ export default function DiseaseDetection() {
 
         <div className="lg:col-span-2 space-y-4">
           <h3 className="text-lg font-bold">Scan History</h3>
-          
+
           {historyLoading ? (
             <div className="space-y-4">
-              {[1, 2, 3].map(i => <Skeleton key={i} className="h-48 w-full" />)}
+              {[1, 2, 3].map((i) => <Skeleton key={i} className="h-48 w-full" />)}
             </div>
           ) : !history?.length ? (
             <Card className="border-dashed bg-muted/30">
@@ -256,55 +316,76 @@ export default function DiseaseDetection() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {history.map((detection) => (
-                <Card key={detection.id} className={`overflow-hidden transition-all ${detection.isHealthy ? 'border-green-200' : 'border-red-200'}`}>
-                  <div className="flex flex-col sm:flex-row">
-                    <div className="w-full sm:w-48 h-48 bg-black/5 shrink-0 border-r">
-                      <img src={detection.imageUrl} alt="Scanned leaf" className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1 p-5">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="flex items-center gap-2">
-                          {detection.isHealthy ? (
-                            <ShieldCheck className="h-5 w-5 text-green-600" />
-                          ) : (
-                            <ShieldAlert className="h-5 w-5 text-red-600" />
-                          )}
-                          <h4 className="text-xl font-bold text-foreground">{detection.diseaseName}</h4>
-                        </div>
-                        <Badge variant="outline" className="text-muted-foreground">
-                          {format(new Date(detection.createdAt), 'MMM d, yyyy')}
-                        </Badge>
-                      </div>
-
-                      <div className="mb-4">
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="text-muted-foreground font-medium">Colour-pattern score (not diagnostic confidence)</span>
-                          <span className="font-bold">{Math.round(detection.confidence * 100)}%</span>
-                        </div>
-                        <Progress 
-                          value={detection.confidence * 100} 
-                          className="h-1.5"
-                          indicatorClassName={getScoreColor(detection.confidence)}
-                        />
-                      </div>
-
-                      {!detection.isHealthy && (
-                        <div className="space-y-3 mt-4 text-sm">
-                          <div>
-                            <span className="font-semibold text-foreground">Symptoms: </span>
-                            <span className="text-muted-foreground">{detection.symptoms}</span>
+              {history.map((detection) => {
+                const sourceTag = (detection as { analysisSource?: string }).analysisSource;
+                const isExternalModel = sourceTag === 'external_model';
+                return (
+                  <Card key={detection.id} className={`overflow-hidden transition-all ${detection.isHealthy ? 'border-green-200' : 'border-red-200'}`}>
+                    <div className="flex flex-col sm:flex-row">
+                      <div className="w-full sm:w-48 h-48 bg-black/5 shrink-0 border-r">
+                        {detection.imageUrl ? (
+                          <img src={detection.imageUrl} alt="Scanned leaf" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+                            Thumbnail pruned
                           </div>
-                          <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-md border border-amber-100 dark:border-amber-900/50">
-                            <span className="font-semibold text-amber-900 dark:text-amber-400 block mb-1">General care suggestion — verify before use:</span>
-                            <span className="text-amber-800 dark:text-amber-300/80">{detection.treatment}</span>
+                        )}
+                      </div>
+                      <div className="flex-1 p-5">
+                        <div className="flex flex-wrap justify-between items-start gap-2 mb-2">
+                          <div className="flex items-center gap-2">
+                            {detection.isHealthy ? (
+                              <ShieldCheck className="h-5 w-5 text-green-600" />
+                            ) : (
+                              <ShieldAlert className="h-5 w-5 text-red-600" />
+                            )}
+                            <h4 className="text-xl font-bold text-foreground">{detection.diseaseName}</h4>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Badge variant={isExternalModel ? 'default' : 'outline'} className={!isExternalModel ? 'border-amber-400 bg-amber-50 text-amber-900' : ''}>
+                              {isExternalModel ? 'External Vision Model' : 'Colour Heuristic (Demo/Local)'}
+                            </Badge>
+                            <Badge variant="outline" className="text-muted-foreground">
+                              {format(new Date(detection.createdAt), 'MMM d, yyyy')}
+                            </Badge>
                           </div>
                         </div>
-                      )}
+
+                        <div className="mb-4">
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-muted-foreground font-medium">
+                              {isExternalModel
+                                ? 'Model prediction score'
+                                : 'Colour-pattern score (not an AI diagnostic probability)'}
+                            </span>
+                            <span className="font-bold">{Math.round(detection.confidence * 100)}%</span>
+                          </div>
+                          <Progress
+                            value={detection.confidence * 100}
+                            className="h-1.5"
+                            indicatorClassName={getScoreColor(detection.confidence)}
+                          />
+                        </div>
+
+                        {!detection.isHealthy && (
+                          <div className="space-y-3 mt-4 text-sm">
+                            <div>
+                              <span className="font-semibold text-foreground">Observed Indicators: </span>
+                              <span className="text-muted-foreground">{detection.symptoms}</span>
+                            </div>
+                            <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-md border border-amber-100 dark:border-amber-900/50">
+                              <span className="font-semibold text-amber-900 dark:text-amber-400 block mb-1">
+                                Recommended Precautions — verify with KVK/agronomist before treatment:
+                              </span>
+                              <span className="text-amber-800 dark:text-amber-300/80">{detection.treatment}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                );
+              })}
             </div>
           )}
         </div>

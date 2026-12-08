@@ -123,6 +123,27 @@ export function createSeedDb(now: Date): DemoDb {
     { id: 3, farmId: 5, soilType: 'loamy', nitrogen: 30, phosphorus: 20, potassium: 48, ph: 6.4, cropName: 'Groundnut', fertilizerName: 'DAP (Di-Ammonium Phosphate)', dosage: '50-75 kg/acre', schedule: 'Apply 50% at sowing as basal dose, remaining 50% at 30-40 days after sowing.', notes: 'Recommendation optimized for Groundnut cultivation.', createdAt: iso(now, -45) },
   ];
 
+  const advisories: DemoDb['advisories'] = [
+    {
+      id: 1,
+      title: 'Gujarat Kharif & Rabi Soil Health Advisory',
+      message: 'Confirm soil N-P-K and pH with your nearest Krishi Vigyan Kendra (KVK) before applying basal fertilizer doses.',
+      region: 'Gujarat',
+      severity: 'info',
+      createdAt: iso(now, -2),
+      createdBy: 'AgriSmart Demo',
+    },
+    {
+      id: 2,
+      title: 'Demo Mandi Dataset Notice',
+      message: 'Mandi charts and 7/15/30-day predictions in this public demo use clearly marked DEMO / SIMULATED sample APMC records or your own imported CSV files.',
+      region: 'All India',
+      severity: 'warning',
+      createdAt: iso(now, -1),
+      createdBy: 'AgriSmart Demo',
+    },
+  ];
+
   return {
     version: 2,
     seq: {
@@ -132,6 +153,7 @@ export function createSeedDb(now: Date): DemoDb {
       expenses: expenses.length,
       detections: detections.length,
       recommendations: recommendations.length,
+      advisories: advisories.length,
     },
     users,
     farms,
@@ -139,6 +161,7 @@ export function createSeedDb(now: Date): DemoDb {
     expenses,
     detections,
     recommendations,
+    advisories,
     sessionUserId: null,
   };
 }

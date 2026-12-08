@@ -18,7 +18,18 @@ export type Table =
   | 'crops'
   | 'expenses'
   | 'detections'
-  | 'recommendations';
+  | 'recommendations'
+  | 'advisories';
+
+export interface DemoAdvisory {
+  id: number;
+  title: string;
+  message: string;
+  region: string;
+  severity: 'info' | 'warning' | 'urgent';
+  createdAt: string;
+  createdBy: string;
+}
 
 export interface DemoDb {
   version: 2;
@@ -29,6 +40,7 @@ export interface DemoDb {
   expenses: Expense[];
   detections: DiseaseDetection[];
   recommendations: FertilizerRecommendation[];
+  advisories?: DemoAdvisory[];
   sessionUserId: number | null;
 }
 

@@ -4,11 +4,13 @@ import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { ShieldAlert, Sprout } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Layout } from '@/components/layout';
 import Home from '@/pages/home';
 import { AppRoutes } from '@/auth/routes';
+import { useIdentity } from '@/auth/identity';
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -24,8 +26,31 @@ function stripBase(path: string): string {
     : path;
 }
 
-if (!clerkPubKey) {
-  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in .env file');
+function MissingClerkConfigScreen() {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[#fdfbf7] px-4 py-10">
+      <div className="w-full max-w-lg rounded-2xl border bg-white p-8 shadow-md space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-[#1a3821]">Clerk Authentication Not Configured</h1>
+            <p className="text-sm text-[#526656]">Production auth requires a valid Clerk Publishable Key.</p>
+          </div>
+        </div>
+        <div className="rounded-lg bg-muted/50 p-4 text-sm space-y-2 text-[#1a3821]">
+          <p className="font-medium">To enable real Farmer & Admin authentication:</p>
+          <ol className="list-decimal pl-5 space-y-1 text-xs sm:text-sm">
+            <li>Create a Clerk application and copy your Publishable Key and Secret Key.</li>
+            <li>Set <code>VITE_CLERK_PUBLISHABLE_KEY</code> and <code>CLERK_PUBLISHABLE_KEY</code> + <code>CLERK_SECRET_KEY</code> in your server <code>.env</code>.</li>
+            <li>Add your frontend URL and redirect paths (<code>/sign-in</code>, <code>/sign-up</code>, <code>/dashboard</code>) in the Clerk Dashboard.</li>
+            <li>Or build with <code>VITE_DEMO_MODE=true</code> (`pnpm --filter @workspace/agrismart run build:pages`) for the public static demo.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 const clerkAppearance = {
@@ -70,21 +95,50 @@ const clerkAppearance = {
 
 function SignInPage() {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[#fdfbf7] px-4">
-      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#fdfbf7] px-4 py-8 gap-3">
+      <SignIn
+        routing="path"
+        path={`${basePath}/sign-in`}
+        signUpUrl={`${basePath}/sign-up`}
+        fallbackRedirectUrl={`${basePath}/dashboard`}
+      />
+      <p className="text-xs text-[#526656] text-center max-w-md">
+        Real Farmer & Admin accounts are secured via Clerk (including password hashing, session tokens, and password reset). Admin role is granted only to verified emails listed in server <code>ADMIN_EMAILS</code>.
+      </p>
     </div>
   );
 }
 
 function SignUpPage() {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[#fdfbf7] px-4">
-      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#fdfbf7] px-4 py-8 gap-3">
+      <SignUp
+        routing="path"
+        path={`${basePath}/sign-up`}
+        signInUrl={`${basePath}/sign-in`}
+        fallbackRedirectUrl={`${basePath}/dashboard`}
+      />
+      <p className="text-xs text-[#526656] text-center max-w-md">
+        New registrations start with the Farmer role. Passwords are never stored by AgriSmart directly.
+      </p>
+    </div>
+  );
+}
+
+function AuthLoadingScreen() {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-background">
+      <div className="flex flex-col items-center gap-3 text-muted-foreground">
+        <Sprout className="h-8 w-8 animate-pulse text-primary" />
+        <p className="text-sm font-medium">Verifying secure session…</p>
+      </div>
     </div>
   );
 }
 
 function HomeRedirect() {
+  const { isLoaded } = useIdentity();
+  if (!isLoaded) return <Home />;
   return (
     <>
       <Show when="signed-in">
@@ -98,6 +152,8 @@ function HomeRedirect() {
 }
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+  const { isLoaded } = useIdentity();
+  if (!isLoaded) return <AuthLoadingScreen />;
   return (
     <>
       <Show when="signed-in">
@@ -106,7 +162,7 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
         </Layout>
       </Show>
       <Show when="signed-out">
-        <Redirect to="/" />
+        <Redirect to="/sign-in" />
       </Show>
     </>
   );
@@ -139,6 +195,10 @@ const queryClient = new QueryClient();
 function ClerkProviderWithRoutes() {
   const [, setLocation] = useLocation();
 
+  if (!clerkPubKey) {
+    return <MissingClerkConfigScreen />;
+  }
+
   return (
     <ClerkProvider
       publishableKey={clerkPubKey}
@@ -156,7 +216,7 @@ function ClerkProviderWithRoutes() {
         signUp: {
           start: {
             title: "Join AgriSmart",
-            subtitle: "Create an account to manage your farms",
+            subtitle: "Create a farmer account to manage your farms",
           },
         },
       }}
@@ -186,4 +246,3 @@ export default function AuthRoot() {
     </WouterRouter>
   );
 }
-
