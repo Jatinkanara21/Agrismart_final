@@ -25,7 +25,7 @@ export interface RouteSlots {
   Protected: ComponentType<{ component: ComponentType }>;
 }
 
-/** Route table shared by the Clerk build and the static demo build. */
+/** Application route table protected by Clerk authentication. */
 export function AppRoutes({ Home, SignIn, SignUp, Protected }: RouteSlots) {
   return (
     <Switch>

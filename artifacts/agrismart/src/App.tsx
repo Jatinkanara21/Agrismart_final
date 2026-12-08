@@ -2,9 +2,7 @@ import AuthRoot from '@/auth/root';
 import { LanguageProvider } from '@/lib/i18n';
 
 /**
- * `@/auth/root` is resolved at build time (see vite.config.ts):
- *   - normal build  -> Clerk sign-in + the Express/Postgres API
- *   - demo build    -> browser-only sign-in + localStorage data (GitHub Pages)
+ * `@/auth/root` uses Clerk authentication + the Express/Postgres API.
  */
 export default function App() {
   return (

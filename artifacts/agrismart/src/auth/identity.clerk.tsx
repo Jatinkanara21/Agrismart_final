@@ -23,8 +23,3 @@ export function useIdentity(): IdentityState {
     },
   };
 }
-
-/** Only the static demo build shows a banner. */
-export function DemoBanner() {
-  return null;
-}

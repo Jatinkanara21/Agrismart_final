@@ -15,7 +15,6 @@ export const marketPricesTable = pgTable("market_prices", {
   unit: text("unit").notNull().default("INR per quintal"),
   date: date("date", { mode: "string" }).notNull(),
   source: text("source").notNull().default("Verified CSV Import"),
-  isDemo: text("is_demo").notNull().default("false"),
 });
 
 export const insertMarketPriceSchema = createInsertSchema(marketPricesTable).omit({ id: true });

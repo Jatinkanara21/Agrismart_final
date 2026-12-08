@@ -218,7 +218,7 @@ export async function fetchOfficialMarketPrices(
   const apiKey = process.env.DATA_GOV_IN_API_KEY;
   if (!apiKey) {
     return unavailable(
-      "Official mandi prices are unavailable because DATA_GOV_IN_API_KEY is not configured on the backend server. Use the Demo / Imported CSV analysis tabs or configure the server key.",
+      "Official mandi prices are unavailable because DATA_GOV_IN_API_KEY is not configured on the backend server. Use the Verified CSV History tab or configure the server key.",
     );
   }
 

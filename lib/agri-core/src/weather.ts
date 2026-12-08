@@ -160,7 +160,7 @@ export function getFarmingAdvice(current: CurrentConditions): string[] {
   return advice;
 }
 
-/** Open-Meteo forecast URL used by both the API server and the static demo. */
+/** Open-Meteo forecast URL used for live 7-day agricultural weather. */
 export function openMeteoUrl(latitude: number, longitude: number): string {
   return (
     `https://api.open-meteo.com/v1/forecast` +

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'wouter';
-import { DemoBanner, useIdentity } from '@/auth/identity';
+import { useIdentity } from '@/auth/identity';
 import { useIsAdmin } from '@/hooks/use-is-admin';
 import { useT, type TKey } from '@/lib/i18n';
 import {
@@ -149,7 +149,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        <DemoBanner />
         {/* Mobile Header */}
         <header className="h-16 bg-card border-b flex items-center px-4 md:hidden shrink-0">
           <button
