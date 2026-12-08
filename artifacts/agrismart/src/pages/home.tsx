@@ -11,28 +11,28 @@ export default function Home() {
     <div className="min-h-screen bg-background flex flex-col font-sans selection:bg-primary/20 overflow-x-hidden">
       <header className="border-b bg-card/80 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center text-primary-foreground">
-              <Sprout className="h-5 w-5" />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 bg-primary rounded-md flex items-center justify-center text-primary-foreground">
+              <Sprout className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <span className="font-bold text-lg sm:text-xl tracking-tight text-foreground">AgriSmart</span>
+            <span className="font-bold text-base sm:text-xl tracking-tight text-foreground">AgriSmart</span>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             <Button
               variant="ghost"
               size="sm"
               onClick={toggle}
-              className="px-2 sm:px-3 text-xs sm:text-sm"
+              className="px-1.5 sm:px-3 text-xs sm:text-sm h-8"
               aria-label="Switch language"
             >
               <Languages className="h-4 w-4 sm:mr-1.5" />
               <span className="hidden sm:inline">{t('lang.switch')}</span>
               <span className="sm:hidden uppercase ml-1">{lang}</span>
             </Button>
-            <Button variant="ghost" size="sm" className="px-2.5 sm:px-3 text-xs sm:text-sm" asChild>
+            <Button variant="ghost" size="sm" className="px-2 sm:px-3 text-xs sm:text-sm h-8" asChild>
               <Link href="/sign-in">{t('home.signin')}</Link>
             </Button>
-            <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground px-2.5 sm:px-4 text-xs sm:text-sm" asChild>
+            <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground px-2 sm:px-4 text-xs sm:text-sm h-8" asChild>
               <Link href="/sign-up">{t('home.start')}</Link>
             </Button>
           </div>

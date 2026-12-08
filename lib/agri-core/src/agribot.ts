@@ -35,7 +35,7 @@ export function getOfflineAgriBotReply(question: string, preferredLang?: AgriBot
     } else if (/રોગ|પાન|disease/.test(q)) {
       reply = "Disease Detection પેજ પર પાનનો સ્પષ્ટ ફોટો અપલોડ કરો. નોંધ: લોકલ સ્ક્રીનિંગ રંગ-આધારિત પ્રાથમિક તપાસ છે, તાલીમ પામેલું AI નિદાન નથી. દવા પહેલાં કૃષિ નિષ્ણાતને બતાવો.";
     } else if (/ભાવ|મંડી|બજાર|mandi|price/.test(q)) {
-      reply = "Market Prices પેજમાં data.gov.in / AGMARKNET ના સત્તાવાર લાઇવ ભાવ (DATA_GOV_IN_API_KEY સેટ હોય ત્યારે) અને ચકાસેલ AGMARKNET CSV આયાત દ્વારા 7/15/30 દિવસના અંદાજો ઉપલધ છે.";
+      reply = "Market Prices પેજમાં data.gov.in / AGMARKNET ના સત્તાવાર લાઇવ ભાવ (DATA_GOV_IN_API_KEY સેટ હોય ત્યારે) અને ચકાસેલ AGMARKNET CSV આયાત દ્વારા 7/15/30 દિવસના અંદાજો ઉપલબ્ધ છે.";
     } else if (/દવા|કીટ|જીવાત|pesticide|scheme|યોજના|સબસિડી/.test(q)) {
       reply = "હું ખોટી સરકારી યોજના, સબસિડી કે જંતુનાશક દવાની માત્રા જાતે બનાવતો નથી. ચોક્કસ દવા અથવા યોજના માટે તમારા નજીકના કૃષિ વિજ્ઞાન કેન્દ્ર (KVK) અથવા ગ્રામસેવકનો સંપર્ક કરો.";
     }

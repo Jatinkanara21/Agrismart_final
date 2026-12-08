@@ -61,6 +61,19 @@ export function AgriBot() {
     setShowSuggestions(false);
     setSending(true);
 
+    const hasBackendOnStaticHost =
+      !window.location.hostname.endsWith('github.io') || Boolean(import.meta.env.VITE_API_BASE_URL);
+
+    if (!hasBackendOnStaticHost) {
+      const fallback = getOfflineAgriBotReply(question, lang);
+      setMessages((current) => [
+        ...current,
+        { role: 'assistant', text: fallback.reply, source: fallback.source },
+      ]);
+      setSending(false);
+      return;
+    }
+
     try {
       const reply = await customFetch<AgriBotReply>('/api/chat', {
         method: 'POST',
