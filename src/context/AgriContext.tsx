@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  getIdToken,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -41,6 +42,54 @@ function isAuthorizedAdminProfile(profile: UserProfile | null): boolean {
     profile.role === 'admin' &&
     profile.email.trim().toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
   );
+}
+
+type PendingRegistrationMeta = {
+  email: string;
+  role: 'farmer' | 'expert';
+  state: string;
+  district: string;
+  displayName: string;
+};
+
+const PENDING_REGISTRATION_PREFIX = 'agrismart.pending-registration.';
+
+function pendingRegistrationKey(email: string): string {
+  return PENDING_REGISTRATION_PREFIX + email.trim().toLowerCase();
+}
+
+function savePendingRegistration(meta: PendingRegistrationMeta): void {
+  try {
+    window.localStorage.setItem(pendingRegistrationKey(meta.email), JSON.stringify(meta));
+  } catch {
+    // Registration still works if browser storage is unavailable.
+  }
+}
+
+function readPendingRegistration(email: string): PendingRegistrationMeta | null {
+  try {
+    const raw = window.localStorage.getItem(pendingRegistrationKey(email));
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<PendingRegistrationMeta>;
+    if (
+      typeof value.email !== 'string' ||
+      typeof value.displayName !== 'string' ||
+      !['farmer', 'expert'].includes(value.role || '') ||
+      typeof value.state !== 'string' ||
+      typeof value.district !== 'string'
+    ) return null;
+    return value as PendingRegistrationMeta;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingRegistration(email: string): void {
+  try {
+    window.localStorage.removeItem(pendingRegistrationKey(email));
+  } catch {
+    // Ignore unavailable browser storage.
+  }
 }
 
 interface RegisterEmailInput {
@@ -168,12 +217,7 @@ export function AgriProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [emailVerified, setEmailVerified] = useState(true);
-  const [pendingRegMeta, setPendingRegMeta] = useState<{
-    role: 'farmer' | 'expert';
-    state: string;
-    district: string;
-    displayName: string;
-  } | null>(null);
+  const [pendingRegMeta, setPendingRegMeta] = useState<PendingRegistrationMeta | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [activeTabState, setActiveTabState] = useState<AppNavTab>('overview');
@@ -412,15 +456,22 @@ export function AgriProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!active) return;
       if (fbUser) {
+        const storedMeta = fbUser.email ? readPendingRegistration(fbUser.email) : null;
+        const registrationMeta = storedMeta || (
+          pendingRegMeta?.email.toLowerCase() === (fbUser.email || '').toLowerCase()
+            ? pendingRegMeta
+            : null
+        );
+        if (storedMeta) setPendingRegMeta(storedMeta);
         setEmailVerified(fbUser.emailVerified);
         if (!fbUser.emailVerified) {
           setUser({
             uid: fbUser.uid,
-            displayName: fbUser.displayName || pendingRegMeta?.displayName || 'Farmer',
+            displayName: fbUser.displayName || registrationMeta?.displayName || 'Farmer',
             email: fbUser.email || '',
-            role: pendingRegMeta?.role || 'farmer',
-            state: pendingRegMeta?.state || 'Gujarat',
-            district: pendingRegMeta?.district || 'Anand',
+            role: registrationMeta?.role || 'farmer',
+            state: registrationMeta?.state || 'Gujarat',
+            district: registrationMeta?.district || 'Anand',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           });
@@ -431,14 +482,16 @@ export function AgriProvider({ children }: { children: React.ReactNode }) {
         try {
           setAuthError(null);
           const profile = await firestoreRepo.getOrCreateUserProfile(fbUser.uid, {
-            displayName: fbUser.displayName || pendingRegMeta?.displayName || 'Farmer',
+            displayName: fbUser.displayName || registrationMeta?.displayName || 'Farmer',
             email: fbUser.email || '',
-            role: pendingRegMeta?.role,
-            state: pendingRegMeta?.state,
-            district: pendingRegMeta?.district,
+            role: registrationMeta?.role,
+            state: registrationMeta?.state,
+            district: registrationMeta?.district,
           });
           if (!active) return;
           setUser(profile);
+          if (fbUser.email) clearPendingRegistration(fbUser.email);
+          setPendingRegMeta(null);
           const defaultTab: AppNavTab = isAuthorizedAdminProfile(profile)
             ? 'admin-overview'
             : profile.role === 'expert'
@@ -448,10 +501,11 @@ export function AgriProvider({ children }: { children: React.ReactNode }) {
           setAuthReady(true);
           void hydrateWorkspace(profile, firestoreRepo);
         } catch (err) {
+          setUser(null);
           setAuthError(
             err instanceof Error
               ? err.message
-              : 'Could not load your Firebase profile. Please try signing in again.'
+              : 'Your account is verified, but its AgriSmart profile could not be created. Check your connection and try signing in again.'
           );
         } finally {
           if (active) setAuthReady(true);
@@ -552,21 +606,32 @@ export function AgriProvider({ children }: { children: React.ReactNode }) {
     setAuthError(null);
     setAuthNotice(null);
     try {
-      setPendingRegMeta({
+      const registrationMeta: PendingRegistrationMeta = {
+        email: cleanEmail,
         role: input.role,
         state: input.state,
         district: input.district,
-        displayName: input.displayName,
-      });
+        displayName: input.displayName.trim(),
+      };
+      savePendingRegistration(registrationMeta);
+      setPendingRegMeta(registrationMeta);
       const cred = await createUserWithEmailAndPassword(auth, cleanEmail, input.password);
-      await updateFirebaseAuthProfile(cred.user, { displayName: input.displayName.trim() });
+      await updateFirebaseAuthProfile(cred.user, { displayName: registrationMeta.displayName });
       await sendEmailVerification(cred.user);
       setAuthNotice(
         `Verification link sent to ${cleanEmail}. Please verify your email address to activate cloud sync.`
       );
     } catch (err) {
-      setPendingRegMeta(null);
-      setAuthError(formatFirebaseAuthError(err, 'Registration failed.'));
+      // Keep the saved details if Firebase already created the account. The user
+      // can resend verification instead of being forced to register a second time.
+      const code = typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+      if (code === 'auth/email-already-in-use') {
+        clearPendingRegistration(cleanEmail);
+        setPendingRegMeta(null);
+      }
+      setAuthError(formatFirebaseAuthError(err, 'Registration could not be completed.'));
     }
   }, []);
 
@@ -604,16 +669,21 @@ export function AgriProvider({ children }: { children: React.ReactNode }) {
   const refreshEmailVerification = useCallback(async () => {
     if (!auth?.currentUser) return;
     await auth.currentUser.reload();
+    // Firestore rules check request.auth.token.email_verified. Reloading the
+    // profile alone does not guarantee the cached ID token contains the new claim.
+    await getIdToken(auth.currentUser, true);
     setEmailVerified(auth.currentUser.emailVerified);
     if (auth.currentUser.emailVerified) {
       const profile = await firestoreRepo.getOrCreateUserProfile(auth.currentUser.uid, {
-        displayName: auth.currentUser.displayName || pendingRegMeta?.displayName || 'Farmer',
+        displayName: auth.currentUser.displayName || readPendingRegistration(auth.currentUser.email || '')?.displayName || pendingRegMeta?.displayName || 'Farmer',
         email: auth.currentUser.email || '',
-        role: pendingRegMeta?.role,
-        state: pendingRegMeta?.state,
-        district: pendingRegMeta?.district,
+        role: readPendingRegistration(auth.currentUser.email || '')?.role || pendingRegMeta?.role,
+        state: readPendingRegistration(auth.currentUser.email || '')?.state || pendingRegMeta?.state,
+        district: readPendingRegistration(auth.currentUser.email || '')?.district || pendingRegMeta?.district,
       });
       setUser(profile);
+      if (auth.currentUser.email) clearPendingRegistration(auth.currentUser.email);
+      setPendingRegMeta(null);
       await hydrateWorkspace(profile, firestoreRepo);
     }
   }, [pendingRegMeta, hydrateWorkspace]);
